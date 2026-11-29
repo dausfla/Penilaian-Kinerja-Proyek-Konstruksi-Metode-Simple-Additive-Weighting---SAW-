@@ -287,6 +287,15 @@
     </tr>
   </table>
 
+  <?php if (count($hasilList) === 1): ?>
+  <!-- Catatan: SAW butuh pembanding -->
+  <div style="border: 1px solid #f59e0b; background: #fffbeb; color: #92400e; padding: 6px 9px; margin: 8px 0 4px; font-size: 9px; line-height: 1.45;">
+    <strong>Catatan:</strong> Laporan ini hanya memuat <strong>1 proyek</strong>. Metode SAW menilai proyek dengan membandingkannya
+    terhadap proyek lain dalam periode yang sama, sehingga skor 1,00 (Baik) di bawah ini <strong>belum mencerminkan kinerja sebenarnya</strong>.
+    Disarankan menilai minimal 2 proyek sebelum laporan digunakan sebagai dasar keputusan.
+  </div>
+  <?php endif; ?>
+
   <!-- BAGIAN 1: REKAPITULASI EKSEKUTIF -->
   <div class="section-title">I. Rekapitulasi Eksekutif Hasil Penilaian Proyek</div>
   <table class="data-table">

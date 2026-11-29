@@ -2,21 +2,21 @@
 
 <?= $this->section('content') ?>
 <!-- Top Banner Evaluasi Proyek -->
-<div class="card card-modern mb-4 text-white" style="background: linear-gradient(135deg, #0f172a 0%, #1e293b 60%, #090d16 100%); border-left: 5px solid var(--amber-500);">
+<div class="card card-modern hero-card mb-4 text-white" style="background: linear-gradient(135deg, #0f172a 0%, #1e293b 60%, #090d16 100%); border-left: 5px solid var(--amber-500);">
   <div class="card-body p-4 d-flex flex-wrap align-items-center justify-content-between gap-3">
-    <div>
-      <div class="d-flex align-items-center gap-2 mb-2">
+    <div class="hero-text">
+      <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
         <span class="badge bg-warning text-dark px-3 py-1 fw-bold">PT RANCANG BANGUN SEDAYA</span>
         <span class="badge bg-secondary text-light px-2 py-1 small">Portfolio Proyek</span>
       </div>
-      <h3 class="fw-bold mb-1 text-white">Evaluasi & Peringkat Kinerja Proyek</h3>
+      <h3 class="fw-bold mb-1 text-white hero-title">Evaluasi & Peringkat Kinerja Proyek</h3>
       <p class="text-white-50 small mb-0">
         Metode Simple Additive Weighting (SAW) &bull; Evaluasi mutu fisik, efisiensi RAB, dokumentasi foto, kepuasan owner, dan BAST.
       </p>
     </div>
 
     <!-- Tombol Aksi Utama -->
-    <div class="d-flex align-items-center gap-2 flex-wrap">
+    <div class="d-flex align-items-center gap-2 flex-wrap hero-actions">
       <!-- Tombol Tambah & Nilai Proyek -->
       <button type="button" class="btn btn-amber fw-bold shadow-sm d-flex align-items-center gap-2 px-3 py-2" data-bs-toggle="modal" data-bs-target="#modalTambahProyek">
         <i class="bi bi-plus-circle-fill fs-5"></i>
@@ -33,7 +33,7 @@
       <?php if (!empty($hasilList)): ?>
         <a href="<?= site_url('dashboard/pdf') ?>" target="_blank" class="btn btn-danger btn-sm fw-semibold shadow-sm d-flex align-items-center gap-1 py-2">
           <i class="bi bi-file-earmark-pdf-fill"></i>
-          <span>Cetak Laporan PDF</span>
+          <span class="d-none d-sm-inline">Cetak Laporan PDF</span><span class="d-sm-none">Cetak PDF</span>
         </a>
       <?php endif; ?>
     </div>
@@ -42,7 +42,7 @@
 
 <!-- Stat Cards Ringkasan Kategori -->
 <div class="row g-3 mb-4">
-  <div class="col-sm-6 col-xl-3">
+  <div class="col-6 col-xl-3">
     <div class="stat-card">
       <div class="stat-card-inner">
         <div>
@@ -57,7 +57,7 @@
     </div>
   </div>
 
-  <div class="col-sm-6 col-xl-3">
+  <div class="col-6 col-xl-3">
     <div class="stat-card">
       <div class="stat-card-inner">
         <div>
@@ -72,7 +72,7 @@
     </div>
   </div>
 
-  <div class="col-sm-6 col-xl-3">
+  <div class="col-6 col-xl-3">
     <div class="stat-card">
       <div class="stat-card-inner">
         <div>
@@ -87,7 +87,7 @@
     </div>
   </div>
 
-  <div class="col-sm-6 col-xl-3">
+  <div class="col-6 col-xl-3">
     <div class="stat-card">
       <div class="stat-card-inner">
         <div>
@@ -102,6 +102,23 @@
     </div>
   </div>
 </div>
+
+<?php if (count($hasilList) === 1): ?>
+<!-- Peringatan: SAW butuh pembanding -->
+<div class="alert alert-warning d-flex align-items-start gap-3 shadow-sm mb-4" role="alert">
+  <i class="bi bi-exclamation-diamond-fill fs-4 flex-shrink-0 lh-1 mt-1"></i>
+  <div class="flex-grow-1">
+    <div class="fw-bold mb-1">Perlu minimal 2 proyek agar penilaian bermakna</div>
+    <div class="small mb-2">
+      Metode SAW menilai setiap proyek dengan <strong>membandingkannya</strong> terhadap proyek lain dalam periode yang sama.
+      Saat ini baru ada <strong>1 proyek</strong>, sehingga skornya otomatis <strong>1,00 (Baik)</strong> dan belum mencerminkan kinerja sebenarnya.
+    </div>
+    <button type="button" class="btn btn-sm btn-dark fw-semibold" data-bs-toggle="modal" data-bs-target="#modalTambahProyek">
+      <i class="bi bi-plus-lg me-1"></i> Tambah Proyek Pembanding
+    </button>
+  </div>
+</div>
+<?php endif; ?>
 
 <!-- Main Table: Tabel Peringkat & Kategori -->
 <div class="card card-modern mb-4">
@@ -130,13 +147,13 @@
       </div>
     <?php else: ?>
       <div class="table-responsive">
-        <table class="table table-modern table-hover align-middle mb-0">
+        <table class="table table-modern table-hover align-middle mb-0 table-stack">
           <thead>
             <tr>
               <th style="width: 75px;" class="text-center">Peringkat</th>
               <th>Kode & Nama Proyek</th>
-              <th>Jenis</th>
-              <th>Klien & Lokasi</th>
+              <th class="col-hide-lg">Jenis</th>
+              <th class="col-hide-lg">Klien & Lokasi</th>
               <th class="text-end">Nilai RAB (Rp)</th>
               <th class="text-center">Skor Kinerja</th>
               <th class="text-center">Kategori Kinerja</th>
@@ -147,7 +164,7 @@
             <?php foreach ($hasilList as $h): ?>
               <tr>
                 <!-- Rank Badge -->
-                <td class="text-center">
+                <td class="text-center cell-lead">
                   <?php if ($h['peringkat'] == 1): ?>
                     <span class="rank-badge rank-gold" title="Peringkat 1">1</span>
                   <?php elseif ($h['peringkat'] == 2): ?>
@@ -160,37 +177,41 @@
                 </td>
 
                 <!-- Nama Proyek -->
-                <td>
+                <td class="cell-title">
                   <div class="fw-bold text-dark fs-6"><?= esc($h['proyek_nama']) ?></div>
                   <span class="badge bg-light text-secondary border font-monospace"><?= esc($h['proyek_kode']) ?></span>
                 </td>
 
                 <!-- Jenis -->
-                <td>
+                <td data-label="Jenis" class="col-hide-lg">
                   <span class="badge bg-light text-dark border text-capitalize"><?= esc($h['jenis']) ?></span>
                 </td>
 
                 <!-- Klien & Lokasi -->
-                <td class="small">
+                <td class="small col-hide-lg" data-label="Klien & Lokasi">
+                  <div>
                   <div class="fw-semibold text-dark"><?= esc($h['klien']) ?></div>
                   <div class="text-muted" style="font-size:0.75rem;"><i class="bi bi-geo-alt me-1"></i><?= esc($h['lokasi']) ?></div>
+                  </div>
                 </td>
 
                 <!-- RAB -->
-                <td class="text-end mono-num text-dark fw-bold">
+                <td class="text-end mono-num text-dark fw-bold" data-label="Nilai RAB">
                   Rp <?= number_format((float)$h['nilai_rab'], 0, ',', '.') ?>
                 </td>
 
                 <!-- Vi -->
-                <td class="text-center">
+                <td class="text-center" data-label="Skor Kinerja">
+                  <div>
                   <div class="fs-5 fw-bold mono-num text-dark">
                     <?= number_format((float)$h['vi'], 2) ?>
                   </div>
                   <div class="text-muted" style="font-size:0.72rem;">(<?= number_format((float)$h['vi'], 4) ?>)</div>
+                  </div>
                 </td>
 
                 <!-- Kategori Badge -->
-                <td class="text-center">
+                <td class="text-center" data-label="Kategori">
                   <?php if ($h['kategori'] === 'Baik'): ?>
                     <span class="badge-kategori badge-baik">
                       <i class="bi bi-check-circle-fill"></i> Baik
@@ -207,7 +228,7 @@
                 </td>
 
                 <!-- Tombol Aksi Edit & Hapus -->
-                <td class="text-center">
+                <td class="text-center cell-actions">
                   <div class="btn-group btn-group-sm">
                     <button type="button" class="btn btn-outline-primary" title="Edit Nilai Proyek Ini" 
                       onclick='bukaModalEdit(<?= json_encode([
@@ -230,7 +251,7 @@
                       <i class="bi bi-pencil-square me-1"></i> Edit
                     </button>
                     <a href="<?= site_url('dashboard/hapus/' . $h['proyek_id']) ?>" class="btn btn-outline-danger" title="Hapus dari Evaluasi" onclick="return confirm('Apakah Anda yakin ingin menghapus proyek <?= esc($h['proyek_nama']) ?> dari evaluasi?')">
-                      <i class="bi bi-trash"></i>
+                      <i class="bi bi-trash"></i><span class="d-lg-none ms-1">Hapus</span>
                     </a>
                   </div>
                 </td>
@@ -285,7 +306,7 @@
 <!-- MODAL 1: TAMBAH & NILAI PROYEK BARU        -->
 <!-- ========================================== -->
 <div class="modal fade" id="modalTambahProyek" tabindex="-1" aria-hidden="true">
-  <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+  <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable modal-fullscreen-sm-down">
     <form action="<?= site_url('dashboard/simpan') ?>" method="post" class="modal-content border-0 shadow" style="max-height: 90vh;">
       <?= csrf_field() ?>
 
@@ -431,7 +452,7 @@
       <div class="modal-footer bg-light py-3 px-4 border-top">
         <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Batal</button>
         <button type="submit" class="btn btn-navy px-4 fw-bold">
-          <i class="bi bi-save-fill me-1 text-warning"></i> Simpan & Hitung Peringkat
+          <i class="bi bi-save-fill me-1 text-warning"></i> Simpan <span class="d-none d-sm-inline">&amp; Hitung Peringkat</span>
         </button>
       </div>
     </form>
@@ -442,7 +463,7 @@
 <!-- MODAL 2: EDIT NILAI PROYEK                 -->
 <!-- ========================================== -->
 <div class="modal fade" id="modalEditProyek" tabindex="-1" aria-hidden="true">
-  <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+  <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable modal-fullscreen-sm-down">
     <form action="<?= site_url('dashboard/simpan') ?>" method="post" class="modal-content border-0 shadow" style="max-height: 90vh;">
       <?= csrf_field() ?>
       <input type="hidden" name="proyek_id" id="editProyekId">
@@ -586,7 +607,7 @@
       <div class="modal-footer bg-light py-3 px-4 border-top">
         <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Batal</button>
         <button type="submit" class="btn btn-navy px-4 fw-bold">
-          <i class="bi bi-save-fill me-1 text-warning"></i> Perbarui & Hitung Ulang
+          <i class="bi bi-save-fill me-1 text-warning"></i> Perbarui <span class="d-none d-sm-inline">&amp; Hitung Ulang</span>
         </button>
       </div>
     </form>

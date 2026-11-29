@@ -22,7 +22,7 @@
           <?= csrf_field() ?>
 
           <div class="table-responsive">
-            <table class="table table-modern table-bordered align-middle">
+            <table class="table table-modern table-bordered align-middle table-stack">
               <thead class="table-light">
                 <tr>
                   <th style="width: 70px;">Kode</th>
@@ -35,10 +35,10 @@
               <tbody>
                 <?php foreach ($kriteria as $k): ?>
                   <tr>
-                    <td class="text-center">
+                    <td class="text-center cell-lead">
                       <span class="preview-badge-code fw-bold"><?= esc($k['kode']) ?></span>
                     </td>
-                    <td>
+                    <td class="cell-title">
                       <input type="text" name="kriteria[<?= $k['id'] ?>][nama]" class="form-control form-control-sm" value="<?= esc($k['nama']) ?>" required>
                       <div class="small text-muted mt-1" style="font-size: 0.75rem;">
                         <?php if ($k['kode'] === 'C1'): ?>
@@ -58,18 +58,18 @@
                         <?php endif; ?>
                       </div>
                     </td>
-                    <td>
+                    <td data-label="Atribut">
                       <select name="kriteria[<?= $k['id'] ?>][atribut]" class="form-select form-select-sm" required>
                         <option value="benefit" <?= ($k['atribut'] === 'benefit') ? 'selected' : '' ?>>Benefit</option>
                         <option value="cost" <?= ($k['atribut'] === 'cost') ? 'selected' : '' ?>>Cost</option>
                       </select>
                     </td>
-                    <td>
+                    <td data-label="Bobot (W)">
                       <div class="input-group input-group-sm">
                         <input type="number" step="0.01" min="0.01" max="1" name="kriteria[<?= $k['id'] ?>][bobot]" class="form-control form-control-sm mono-num input-bobot" value="<?= (float)$k['bobot'] ?>" required>
                       </div>
                     </td>
-                    <td class="text-center mono-num small text-muted span-pct">
+                    <td class="text-center mono-num small text-muted span-pct" data-label="Persentase">
                       <?= number_format((float)$k['bobot'] * 100, 0) ?>%
                     </td>
                   </tr>

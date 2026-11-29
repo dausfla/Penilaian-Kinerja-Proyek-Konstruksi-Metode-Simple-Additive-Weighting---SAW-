@@ -63,28 +63,29 @@
       </div>
     </div>
   </aside>
+  <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
 
   <!-- App Wrapper -->
   <div class="app-wrapper">
     <!-- Topbar -->
     <header class="app-topbar">
-      <div class="d-flex align-items-center gap-3">
-        <button class="btn btn-sm btn-outline-secondary d-lg-none" id="sidebarToggleBtn" type="button">
+      <div class="d-flex align-items-center gap-3 topbar-heading">
+        <button class="btn btn-sm btn-outline-secondary d-lg-none flex-shrink-0" id="sidebarToggleBtn" type="button" aria-label="Buka menu" aria-controls="appSidebar" aria-expanded="false">
           <i class="bi bi-list fs-5"></i>
         </button>
-        <div>
+        <div class="topbar-heading">
           <h1 class="topbar-title"><?= esc($page_title ?? 'SPK Kinerja Proyek') ?></h1>
-          <p class="topbar-subtitle">Metode Simple Additive Weighting (SAW) &bull; PT Rancang Bangun Sedaya</p>
+          <p class="topbar-subtitle d-none d-sm-block">Metode Simple Additive Weighting (SAW) &bull; PT Rancang Bangun Sedaya</p>
         </div>
       </div>
 
-      <div class="d-flex align-items-center gap-3">
+      <div class="d-flex align-items-center gap-2 gap-md-3 flex-shrink-0">
         <span class="badge bg-light text-dark border px-3 py-2 d-none d-md-inline-flex align-items-center gap-2">
           <i class="bi bi-shield-check text-primary"></i>
           <span>Peran: <strong>Administrator</strong></span>
         </span>
-        <a href="<?= site_url('logout') ?>" class="btn btn-sm btn-outline-danger">
-          <i class="bi bi-box-arrow-right me-1"></i> Keluar
+        <a href="<?= site_url('logout') ?>" class="btn btn-sm btn-outline-danger" aria-label="Keluar">
+          <i class="bi bi-box-arrow-right"></i><span class="d-none d-sm-inline ms-1">Keluar</span>
         </a>
       </div>
     </header>
@@ -132,13 +133,23 @@
   <!-- Bootstrap JS -->
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
   <script>
-    // Toggle sidebar on mobile
+    // Menu samping di HP/tablet: buka/tutup, tutup saat klik di luar, pilih menu, atau tekan Esc
     const sidebarToggleBtn = document.getElementById('sidebarToggleBtn');
     const appSidebar = document.getElementById('appSidebar');
+    const sidebarBackdrop = document.getElementById('sidebarBackdrop');
+    function setSidebar(open) {
+      if (!appSidebar) return;
+      appSidebar.classList.toggle('show', open);
+      if (sidebarBackdrop) sidebarBackdrop.classList.toggle('show', open);
+      document.body.classList.toggle('sidebar-open', open);
+      if (sidebarToggleBtn) sidebarToggleBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    }
     if (sidebarToggleBtn && appSidebar) {
-      sidebarToggleBtn.addEventListener('click', () => {
-        appSidebar.classList.toggle('show');
-      });
+      sidebarToggleBtn.addEventListener('click', () => setSidebar(!appSidebar.classList.contains('show')));
+      if (sidebarBackdrop) sidebarBackdrop.addEventListener('click', () => setSidebar(false));
+      appSidebar.querySelectorAll('.nav-item-link').forEach(a => a.addEventListener('click', () => setSidebar(false)));
+      document.addEventListener('keydown', e => { if (e.key === 'Escape') setSidebar(false); });
+      window.addEventListener('resize', () => { if (window.innerWidth >= 992) setSidebar(false); });
     }
 
     // Keamanan Sesi Enterprise: Cegah kembali ke halaman yang dicache setelah logout

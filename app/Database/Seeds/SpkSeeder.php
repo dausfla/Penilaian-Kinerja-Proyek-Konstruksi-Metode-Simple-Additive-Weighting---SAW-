@@ -25,42 +25,22 @@ class SpkSeeder extends Seeder
             $db->table('users')->insertBatch($users);
         }
 
-        // 2. Kriteria
-        $kriteriaCheck = $db->table('kriteria')->countAllResults();
-        if ($kriteriaCheck === 0) {
-            $kriteria = [
-                [
-                    'kode'    => 'C1',
-                    'nama'    => 'Capaian progres',
-                    'atribut' => 'benefit',
-                    'bobot'   => 0.30,
-                ],
-                [
-                    'kode'    => 'C2',
-                    'nama'    => 'Biaya terhadap RAB',
-                    'atribut' => 'cost',
-                    'bobot'   => 0.25,
-                ],
-                [
-                    'kode'    => 'C3',
-                    'nama'    => 'Dokumentasi Foto Progres Lapangan',
-                    'atribut' => 'benefit',
-                    'bobot'   => 0.20,
-                ],
-                [
-                    'kode'    => 'C4',
-                    'nama'    => 'Ketepatan serah terima',
-                    'atribut' => 'benefit',
-                    'bobot'   => 0.15,
-                ],
-                [
-                    'kode'    => 'C5',
-                    'nama'    => 'Keterlambatan',
-                    'atribut' => 'cost',
-                    'bobot'   => 0.10,
-                ],
-            ];
-            $db->table('kriteria')->insertBatch($kriteria);
+        // 2. Kriteria (7 kriteria, total bobot 1,00) — diisi per kode agar aman
+        //    dijalankan setelah migrasi yang sudah menambahkan sebagian kriteria.
+        $kriteria = [
+            ['kode' => 'C1', 'nama' => 'Mutu & Kualitas Hasil Fisik',      'atribut' => 'benefit', 'bobot' => 0.20],
+            ['kode' => 'C2', 'nama' => 'Biaya terhadap RAB',               'atribut' => 'cost',    'bobot' => 0.20],
+            ['kode' => 'C3', 'nama' => 'Dokumentasi Foto Progres Lapangan', 'atribut' => 'benefit', 'bobot' => 0.15],
+            ['kode' => 'C4', 'nama' => 'Ketepatan & Kualitas BAST',        'atribut' => 'benefit', 'bobot' => 0.15],
+            ['kode' => 'C5', 'nama' => 'Waktu Penyelesaian Proyek',        'atribut' => 'cost',    'bobot' => 0.10],
+            ['kode' => 'C6', 'nama' => 'Tingkat Kepuasan Klien',           'atribut' => 'benefit', 'bobot' => 0.10],
+            ['kode' => 'C7', 'nama' => 'Penerapan K3 & Keselamatan Kerja', 'atribut' => 'benefit', 'bobot' => 0.10],
+        ];
+        foreach ($kriteria as $k) {
+            $exists = $db->table('kriteria')->where('kode', $k['kode'])->countAllResults();
+            if ($exists === 0) {
+                $db->table('kriteria')->insert($k);
+            }
         }
 
         // 3. Pengaturan
@@ -75,7 +55,7 @@ class SpkSeeder extends Seeder
             $db->table('pengaturan')->insertBatch($pengaturan);
         }
 
-        // 4. Data Uji Bagian 9 (Proyek)
+        // 4. Data Proyek Awal
         $proyekCheck = $db->table('proyek')->countAllResults();
         if ($proyekCheck === 0) {
             $proyekData = [
@@ -126,9 +106,9 @@ class SpkSeeder extends Seeder
             $admin = $db->table('users')->where('username', 'admin')->get()->getRowArray();
             $adminId = $admin ? $admin['id'] : null;
 
-            // 5. Periode Penilaian Data Uji
+            // 5. Sesi Evaluasi Awal
             $db->table('periode_penilaian')->insert([
-                'nama'              => 'Evaluasi Semester I 2026 (Data Uji PRD)',
+                'nama'              => 'Evaluasi Kinerja Proyek Semester I 2026',
                 'tanggal_penilaian' => '2026-07-31',
                 'status'            => 'draft',
                 'created_by'        => $adminId,
@@ -142,46 +122,55 @@ class SpkSeeder extends Seeder
                 $projMap[$p['kode']] = $p['id'];
             }
 
-            // 6. Penilaian Data Uji Raw Inputs (C3: Dokumentasi Foto Progres)
+            // 6. Nilai Lapangan Awal
+            //    C1 (progres_aktual), C3, C4, C6, C7 memakai skala rubrik 1–3.
             $penilaianData = [
                 [
                     'periode_id'             => $periodeId,
                     'proyek_id'              => $projMap['PRJ-RUMAH-01'],
                     'progres_rencana'        => 100.00,
-                    'progres_aktual'         => 95.00,
+                    'progres_aktual'         => 3,
                     'biaya_realisasi'        => 490000000.00,
-                    'skor_foto_progres'      => 5,
-                    'skor_bast'              => 4,
+                    'skor_foto_progres'      => 3,
+                    'skor_bast'              => 3,
+                    'skor_kepuasan_klien'    => 3,
+                    'skor_k3'                => 3,
                     'tanggal_selesai_aktual' => '2026-07-05',
                 ],
                 [
                     'periode_id'             => $periodeId,
                     'proyek_id'              => $projMap['PRJ-KOST-01'],
                     'progres_rencana'        => 100.00,
-                    'progres_aktual'         => 80.00,
+                    'progres_aktual'         => 2,
                     'biaya_realisasi'        => 330000000.00,
-                    'skor_foto_progres'      => 3,
-                    'skor_bast'              => 3,
+                    'skor_foto_progres'      => 2,
+                    'skor_bast'              => 2,
+                    'skor_kepuasan_klien'    => 2,
+                    'skor_k3'                => 3,
                     'tanggal_selesai_aktual' => '2026-07-20',
                 ],
                 [
                     'periode_id'             => $periodeId,
                     'proyek_id'              => $projMap['PRJ-KANTOR-01'],
                     'progres_rencana'        => 100.00,
-                    'progres_aktual'         => 90.00,
+                    'progres_aktual'         => 3,
                     'biaya_realisasi'        => 1000000000.00,
-                    'skor_foto_progres'      => 4,
-                    'skor_bast'              => 5,
+                    'skor_foto_progres'      => 2,
+                    'skor_bast'              => 3,
+                    'skor_kepuasan_klien'    => 3,
+                    'skor_k3'                => 2,
                     'tanggal_selesai_aktual' => '2026-07-10',
                 ],
                 [
                     'periode_id'             => $periodeId,
                     'proyek_id'              => $projMap['PRJ-RENOV-01'],
                     'progres_rencana'        => 100.00,
-                    'progres_aktual'         => 70.00,
+                    'progres_aktual'         => 1,
                     'biaya_realisasi'        => 210000000.00,
                     'skor_foto_progres'      => 1,
-                    'skor_bast'              => 2,
+                    'skor_bast'              => 1,
+                    'skor_kepuasan_klien'    => 1,
+                    'skor_k3'                => 2,
                     'tanggal_selesai_aktual' => '2026-07-30',
                 ],
             ];

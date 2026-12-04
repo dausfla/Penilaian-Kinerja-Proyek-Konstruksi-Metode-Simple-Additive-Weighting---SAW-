@@ -9,10 +9,10 @@ use App\Models\PenilaianModel;
 use App\Models\PeriodePenilaianModel;
 use App\Models\ProyekModel;
 use App\Models\UserModel;
+use App\Services\EvaluasiService;
 use App\Services\SawService;
 use Dompdf\Dompdf;
 use Dompdf\Options;
-use Throwable;
 
 class DashboardController extends BaseController
 {
@@ -23,6 +23,7 @@ class DashboardController extends BaseController
     protected KriteriaModel $kriteriaModel;
     protected PengaturanModel $pengaturanModel;
     protected SawService $sawService;
+    protected EvaluasiService $evaluasiService;
 
     public function __construct()
     {
@@ -33,6 +34,7 @@ class DashboardController extends BaseController
         $this->kriteriaModel   = new KriteriaModel();
         $this->pengaturanModel = new PengaturanModel();
         $this->sawService      = new SawService();
+        $this->evaluasiService = new EvaluasiService();
     }
 
     public function index(?int $periodeId = null)
@@ -68,12 +70,17 @@ class DashboardController extends BaseController
         }
         unset($h);
 
+        // Peringkat hanya bermakna jika ada pembanding (minimal 2 proyek)
+        $dapatDibandingkan = count($hasilList) >= EvaluasiService::MIN_PROYEK_PEMBANDING;
+
         // Category counters
         $kategoriCount = ['Baik' => 0, 'Perlu Perhatian' => 0, 'Berisiko/Terlambat' => 0];
-        foreach ($hasilList as $h) {
-            $kat = $h['kategori'];
-            if (isset($kategoriCount[$kat])) {
-                $kategoriCount[$kat]++;
+        if ($dapatDibandingkan) {
+            foreach ($hasilList as $h) {
+                $kat = $h['kategori'];
+                if (isset($kategoriCount[$kat])) {
+                    $kategoriCount[$kat]++;
+                }
             }
         }
 
@@ -87,6 +94,8 @@ class DashboardController extends BaseController
             'activePeriode'  => $activePeriode,
             'hasilList'      => $hasilList,
             'kategoriCount'  => $kategoriCount,
+            'dapatDibandingkan' => $dapatDibandingkan,
+            'minProyek'      => EvaluasiService::MIN_PROYEK_PEMBANDING,
             'allProyeks'     => $allProyeks,
             'settings'       => $settings,
             'batasBaik'      => (float)($settings['batas_baik'] ?? 0.80),
@@ -259,9 +268,18 @@ class DashboardController extends BaseController
         $kriterias = $this->kriteriaModel->orderBy('kode', 'ASC')->findAll();
         $settings  = $this->pengaturanModel->getAllAsMap();
 
+        try {
+            $rincian = $this->evaluasiService->hitung($periodeId);
+        } catch (\Throwable $e) {
+            $rincian = [];
+        }
+
         $html = view('hasil/pdf', [
             'periode'        => $periode,
             'hasilList'      => $hasilList,
+            'rincian'        => $rincian,
+            'dapatDibandingkan' => count($hasilList) >= EvaluasiService::MIN_PROYEK_PEMBANDING,
+            'minProyek'      => EvaluasiService::MIN_PROYEK_PEMBANDING,
             'kriterias'      => $kriterias,
             'settings'       => $settings,
             'batasBaik'      => (float)($settings['batas_baik'] ?? 0.80),
@@ -285,79 +303,43 @@ class DashboardController extends BaseController
         exit;
     }
 
-    protected function executeSawCalculation(int $periodeId): array
+    /**
+     * Rincian perhitungan skor kinerja: nilai kriteria, penyetaraan (normalisasi),
+     * kontribusi terbobot, hingga skor akhir tiap proyek.
+     */
+    public function rincian(?int $periodeId = null)
     {
-        $penilaians = $this->penilaianModel->getPenilaianWithProyek($periodeId);
-        if (empty($penilaians)) {
-            $this->hasilSawModel->where('periode_id', $periodeId)->delete();
-            return [];
-        }
-
-        $kriterias = $this->kriteriaModel->findAll();
-        $settings  = $this->pengaturanModel->getAllAsMap();
-
-        $alternatives = [];
-        foreach ($penilaians as $pen) {
-            $rawValues = [
-                'progres_rencana'         => $pen['progres_rencana'],
-                'progres_aktual'          => $pen['progres_aktual'],
-                'nilai_rab'               => $pen['nilai_rab'],
-                'biaya_realisasi'         => $pen['biaya_realisasi'],
-                'skor_foto_progres'       => (int)($pen['skor_foto_progres'] ?? 3),
-                'skor_bast'               => (int)($pen['skor_bast'] ?? 3),
-                'skor_kepuasan_klien'     => (int)($pen['skor_kepuasan_klien'] ?? 3),
-                'skor_k3'                 => (int)($pen['skor_k3'] ?? 3),
-                'tanggal_mulai'           => $pen['tanggal_mulai'] ?? null,
-                'tanggal_selesai_rencana' => $pen['tanggal_selesai_rencana'],
-                'tanggal_selesai_aktual'  => $pen['tanggal_selesai_aktual'],
-            ];
-
-            $critValues = $this->sawService->calculateCriteriaValues($rawValues);
-
-            $alternatives[] = [
-                'id'       => $pen['proyek_id'],
-                'nama'     => $pen['proyek_nama'],
-                'kode'     => $pen['proyek_kode'],
-                'criteria' => $critValues,
-                'raw'      => $rawValues,
-            ];
+        if ($periodeId === null) {
+            $periode = $this->getOrCreateActivePeriode();
+        } else {
+            $periode = $this->periodeModel->find($periodeId);
+            if (! $periode) {
+                return redirect()->to(site_url('dashboard'))->with('error', 'Sesi evaluasi tidak ditemukan.');
+            }
         }
 
         try {
-            $sawOutput = $this->sawService->calculateSaw($alternatives, $kriterias, [
-                'batas_baik'      => (float)($settings['batas_baik'] ?? 0.80),
-                'batas_perhatian' => (float)($settings['batas_perhatian'] ?? 0.60),
-            ]);
-        } catch (Throwable $e) {
-            return [];
+            $rincian = $this->evaluasiService->hitung((int)$periode['id']);
+        } catch (\Throwable $e) {
+            return redirect()->to(site_url('dashboard'))->with('error', 'Rincian perhitungan tidak dapat ditampilkan: ' . $e->getMessage());
         }
 
-        $db = \Config\Database::connect();
-        $db->transStart();
+        $jumlahProyek = count($rincian['results'] ?? []);
 
-        $this->hasilSawModel->where('periode_id', $periodeId)->delete();
+        return view('dashboard/rincian', [
+            'title'             => 'Rincian Perhitungan Skor Kinerja',
+            'page_title'        => 'Rincian Perhitungan Skor Kinerja',
+            'periode'           => $periode,
+            'rincian'           => $rincian,
+            'jumlahProyek'      => $jumlahProyek,
+            'dapatDibandingkan' => $jumlahProyek >= EvaluasiService::MIN_PROYEK_PEMBANDING,
+            'minProyek'         => EvaluasiService::MIN_PROYEK_PEMBANDING,
+        ]);
+    }
 
-        foreach ($sawOutput['results'] as $altId => $item) {
-            $this->hasilSawModel->insert([
-                'periode_id'  => $periodeId,
-                'proyek_id'   => $altId,
-                'c1'          => $item['c1'],
-                'c2'          => $item['c2'],
-                'c3'          => $item['c3'],
-                'c4'          => $item['c4'],
-                'c5'          => $item['c5'],
-                'c6'          => $item['c6'],
-                'c7'          => $item['c7'],
-                'vi'          => $item['vi'],
-                'peringkat'   => $item['peringkat'],
-                'kategori'    => $item['kategori'],
-            ]);
-        }
-
-        $this->periodeModel->update($periodeId, ['status' => 'terhitung']);
-        $db->transComplete();
-
-        return $sawOutput;
+    protected function executeSawCalculation(int $periodeId): array
+    {
+        return $this->evaluasiService->hitungDanSimpan($periodeId);
     }
 
     protected function getOrCreateActivePeriode(): array

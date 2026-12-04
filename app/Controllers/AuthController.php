@@ -115,7 +115,7 @@ class AuthController extends BaseController
             return redirect()->to(site_url('dashboard'));
         }
 
-        // Ambil default email untuk mempermudah saat demo / presentasi
+        // Ambil email administrator utama sebagai isian awal form pemulihan PIN
         $defaultUser = $this->userModel->where('aktif', true)->orderBy('id', 'ASC')->first();
         $defaultEmail = $defaultUser['email'] ?? 'admin@rancangbangunsedaya.com';
 

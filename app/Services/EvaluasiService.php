@@ -1,0 +1,153 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\HasilSawModel;
+use App\Models\KriteriaModel;
+use App\Models\PengaturanModel;
+use App\Models\PenilaianModel;
+use App\Models\PeriodePenilaianModel;
+use Throwable;
+
+/**
+ * EvaluasiService
+ *
+ * Menghubungkan data penilaian di database dengan SawService:
+ * menyusun nilai kriteria tiap proyek, menjalankan perhitungan,
+ * dan menyimpan hasil peringkat. Dipakai bersama oleh dashboard
+ * dan halaman pengaturan agar hasil selalu sinkron dengan bobot terbaru.
+ */
+class EvaluasiService
+{
+    /** Jumlah proyek minimal agar peringkat dapat dibandingkan. */
+    public const MIN_PROYEK_PEMBANDING = 2;
+
+    protected PenilaianModel $penilaianModel;
+    protected HasilSawModel $hasilSawModel;
+    protected KriteriaModel $kriteriaModel;
+    protected PengaturanModel $pengaturanModel;
+    protected PeriodePenilaianModel $periodeModel;
+    protected SawService $sawService;
+
+    public function __construct()
+    {
+        $this->penilaianModel  = new PenilaianModel();
+        $this->hasilSawModel   = new HasilSawModel();
+        $this->kriteriaModel   = new KriteriaModel();
+        $this->pengaturanModel = new PengaturanModel();
+        $this->periodeModel    = new PeriodePenilaianModel();
+        $this->sawService      = new SawService();
+    }
+
+    /**
+     * Hitung skor seluruh proyek pada satu sesi evaluasi tanpa menyimpan.
+     * Mengembalikan output lengkap SawService (matriks X, R, W, nilai min/max)
+     * ditambah daftar proyek, atau array kosong jika belum ada data.
+     */
+    public function hitung(int $periodeId): array
+    {
+        $penilaians = $this->penilaianModel->getPenilaianWithProyek($periodeId);
+        if (empty($penilaians)) {
+            return [];
+        }
+
+        $kriterias = $this->kriteriaModel->orderBy('kode', 'ASC')->findAll();
+        $settings  = $this->pengaturanModel->getAllAsMap();
+
+        $alternatives = [];
+        foreach ($penilaians as $pen) {
+            $rawValues = [
+                'progres_rencana'         => $pen['progres_rencana'],
+                'progres_aktual'          => $pen['progres_aktual'],
+                'nilai_rab'               => $pen['nilai_rab'],
+                'biaya_realisasi'         => $pen['biaya_realisasi'],
+                'skor_foto_progres'       => (int)($pen['skor_foto_progres'] ?? 3),
+                'skor_bast'               => (int)($pen['skor_bast'] ?? 3),
+                'skor_kepuasan_klien'     => (int)($pen['skor_kepuasan_klien'] ?? 3),
+                'skor_k3'                 => (int)($pen['skor_k3'] ?? 3),
+                'tanggal_mulai'           => $pen['tanggal_mulai'] ?? null,
+                'tanggal_selesai_rencana' => $pen['tanggal_selesai_rencana'],
+                'tanggal_selesai_aktual'  => $pen['tanggal_selesai_aktual'],
+            ];
+
+            $alternatives[] = [
+                'id'       => $pen['proyek_id'],
+                'nama'     => $pen['proyek_nama'],
+                'kode'     => $pen['proyek_kode'],
+                'criteria' => $this->sawService->calculateCriteriaValues($rawValues),
+                'raw'      => $rawValues,
+            ];
+        }
+
+        $output = $this->sawService->calculateSaw($alternatives, $kriterias, [
+            'batas_baik'      => (float)($settings['batas_baik'] ?? 0.80),
+            'batas_perhatian' => (float)($settings['batas_perhatian'] ?? 0.60),
+        ]);
+
+        $output['alternatives'] = $alternatives;
+
+        return $output;
+    }
+
+    /**
+     * Hitung ulang dan simpan hasil peringkat untuk satu sesi evaluasi.
+     */
+    public function hitungDanSimpan(int $periodeId): array
+    {
+        $penilaians = $this->penilaianModel->where('periode_id', $periodeId)->countAllResults();
+        if ($penilaians === 0) {
+            $this->hasilSawModel->where('periode_id', $periodeId)->delete();
+            return [];
+        }
+
+        try {
+            $sawOutput = $this->hitung($periodeId);
+        } catch (Throwable $e) {
+            log_message('error', 'Perhitungan skor kinerja gagal: ' . $e->getMessage());
+            return [];
+        }
+
+        $db = \Config\Database::connect();
+        $db->transStart();
+
+        $this->hasilSawModel->where('periode_id', $periodeId)->delete();
+
+        foreach ($sawOutput['results'] as $altId => $item) {
+            $this->hasilSawModel->insert([
+                'periode_id' => $periodeId,
+                'proyek_id'  => $altId,
+                'c1'         => $item['c1'],
+                'c2'         => $item['c2'],
+                'c3'         => $item['c3'],
+                'c4'         => $item['c4'],
+                'c5'         => $item['c5'],
+                'c6'         => $item['c6'],
+                'c7'         => $item['c7'],
+                'vi'         => $item['vi'],
+                'peringkat'  => $item['peringkat'],
+                'kategori'   => $item['kategori'],
+            ]);
+        }
+
+        $this->periodeModel->update($periodeId, ['status' => 'terhitung']);
+        $db->transComplete();
+
+        return $sawOutput;
+    }
+
+    /**
+     * Hitung ulang seluruh sesi evaluasi. Dipanggil setelah bobot kriteria
+     * atau batas kategori diubah, agar peringkat langsung mengikuti.
+     *
+     * @return int Jumlah sesi evaluasi yang dihitung ulang.
+     */
+    public function hitungUlangSemua(): int
+    {
+        $periodes = $this->periodeModel->findAll();
+        foreach ($periodes as $periode) {
+            $this->hitungDanSimpan((int)$periode['id']);
+        }
+
+        return count($periodes);
+    }
+}

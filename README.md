@@ -22,19 +22,21 @@ Aplikasi berbasis web resmi untuk mengevaluasi, membandingkan, serta merangking 
 2. **Form Modal Input Cepat & Scrollable**:
    - Menambah proyek baru dan menginput nilai riil 7 kriteria dalam **1 form terpadu**.
    - Input tanggal praktis: **Tanggal Mulai** dan **Tanggal Selesai Proyek** (sistem otomatis menghitung durasi waktu C5).
-   - Penilaian mutu fisik (C1) praktis menggunakan **Skor 1 s.d. 5** tanpa input persen rumit.
+   - Kriteria kualitatif (C1, C3, C4, C6, C7) dinilai dengan **rubrik Skor 1 s.d. 3** yang dijelaskan langsung pada form.
 3. **Kalkulasi Otomatis Metode SAW**:
    - Normalisasi matriks untuk kriteria Keuntungan (*Benefit*) dan Biaya/Waktu (*Cost*).
-   - Pengurutan peringkat otomatis (*Live Re-ranking*) setiap kali ada data baru atau perubahan nilai.
+   - Pengurutan peringkat otomatis (*Live Re-ranking*) setiap kali ada data baru, perubahan nilai, **perubahan bobot kriteria, atau perubahan batas kategori**.
    - Pengelompokan status kinerja secara instan: **Baik**, **Perlu Perhatian**, atau **Berisiko / Terlambat**.
-4. **Antarmuka Bersih Bebas Notasi Rumus Akademis**:
-   - Dirancang untuk lingkungan produksi enterprise (*client-ready*).
-   - Label kolom tertulis rapi sebagai **"Skor Kinerja"** tanpa simbol LaTeX/skripsi seperti `$V_i$` atau `$X_{ij}$`.
-5. **Master Data Proyek & Pengaturan Bobot**:
-   - Menu **Data Proyek** (`/proyek`) untuk mengelola inventaris proyek.
-   - Menu **Pengaturan & Bobot** (`/pengaturan`) untuk menyesuaikan bobot kriteria (total 100%) dan ambang batas kategori.
+   - **Minimal 2 proyek** per sesi evaluasi. Skor SAW bersifat relatif (dibandingkan antarproyek), sehingga dengan 1 proyek sistem menampilkan keterangan *"Belum Dapat Dibandingkan"* alih-alih peringkat dan kategori.
+4. **Rincian Perhitungan Transparan** (`/dashboard/rincian`):
+   - Menampilkan alur skor tiap proyek: **Nilai Lapangan → Nilai Setara (0–1) → Kontribusi Terbobot → Skor Akhir & Peringkat**.
+   - Nilai acuan (tertinggi untuk *Benefit*, terendah untuk *Cost*) dan bobot tiap kriteria ditampilkan agar hasil dapat diverifikasi manajemen.
+   - Ikut tercetak sebagai **Lampiran** pada laporan PDF.
+5. **Pengaturan Kriteria & Bobot** (`/pengaturan`):
+   - Menyesuaikan nama, sifat (*Benefit/Cost*), dan bobot kriteria (total wajib 100%) serta ambang batas kategori.
+   - Setiap perubahan langsung menghitung ulang peringkat seluruh proyek.
 6. **Ekspor Laporan PDF Resmi Standar A4**:
-   - Dokumen siap cetak terintegrasi Dompdf lengkap dengan kop surat PT Rancang Bangun Sedaya, alamat Pasirmulya Bogor, ringkasan skor C1–C7, dan pengesahan oleh Muhamad Firdaus.
+   - Dokumen siap cetak terintegrasi Dompdf lengkap dengan kop surat PT Rancang Bangun Sedaya, ringkasan skor C1–C7, lampiran rincian perhitungan, dan lembar pengesahan.
 
 ---
 
@@ -44,13 +46,22 @@ Total pembobotan seluruh kriteria wajib tepat **100% (1,00)**:
 
 | Kode | Kriteria Penilaian | Sifat / Atribut | Bobot | Parameter Input |
 | :---: | :--- | :---: | :---: | :--- |
-| **C1** | **Mutu & Kualitas Hasil Fisik** | *Benefit* | **20% (0,20)** | Kerapihan Finishing & Struktur (**Skor 1 – 5**) |
+| **C1** | **Mutu & Kualitas Hasil Fisik** | *Benefit* | **20% (0,20)** | Kerapihan Finishing & Struktur (**Skor 1 – 3**) |
 | **C2** | **Realisasi Biaya terhadap RAB** | *Cost* | **20% (0,20)** | Biaya Pengeluaran Realisasi (Rp) vs RAB |
-| **C3** | **Dokumentasi Foto Progres Lapangan** | *Benefit* | **15% (0,15)** | Kerapihan & Kelengkapan Arsip Foto (**Skor 1 – 5**) |
-| **C4** | **Ketepatan & Kualitas BAST** | *Benefit* | **15% (0,15)** | Kualitas Berita Acara Serah Terima (**Skor 1 – 5**) |
+| **C3** | **Dokumentasi Foto Progres Lapangan** | *Benefit* | **15% (0,15)** | Kerapihan & Kelengkapan Arsip Foto (**Skor 1 – 3**) |
+| **C4** | **Ketepatan & Kualitas BAST** | *Benefit* | **15% (0,15)** | Kualitas Berita Acara Serah Terima (**Skor 1 – 3**) |
 | **C5** | **Waktu / Durasi Penyelesaian Proyek** | *Cost* | **10% (0,10)** | Durasi Pelaksanaan Proyek (**Tanggal Selesai - Mulai**) |
-| **C6** | **Tingkat Kepuasan Klien / Owner** | *Benefit* | **10% (0,10)** | Rating Kepuasan Pelanggan / Owner (**Skor 1 – 5**) |
-| **C7** | **Penerapan K3 & Keselamatan Kerja** | *Benefit* | **10% (0,10)** | Kepatuhan SMKK & Zero Accident (**Skor 1 – 5**) |
+| **C6** | **Tingkat Kepuasan Klien / Owner** | *Benefit* | **10% (0,10)** | Rating Kepuasan Pelanggan / Owner (**Skor 1 – 3**) |
+| **C7** | **Penerapan K3 & Keselamatan Kerja** | *Benefit* | **10% (0,10)** | Kepatuhan SMKK & Zero Accident (**Skor 1 – 3**) |
+
+### Skala Rubrik Kriteria Kualitatif (C1, C3, C4, C6, C7)
+| Skor | Makna Umum |
+| :---: | :--- |
+| **3** | Baik / Lengkap / Sesuai standar tanpa catatan |
+| **2** | Cukup / Ada catatan minor |
+| **1** | Kurang / Ada catatan signifikan |
+
+Rubrik rinci per kriteria tersedia langsung pada form penilaian.
 
 ### Ambang Batas Kategori Kinerja:
 - **Baik**: Skor Akhir $\ge 0{,}80$
@@ -92,9 +103,10 @@ database.default.DBDriver = Postgre
 database.default.port = 5432
 ```
 
-### 3. Migrasi Database
+### 3. Migrasi Database & Data Awal
 ```bash
 php spark migrate
+php spark db:seed SpkSeeder   # opsional: akun admin, 7 kriteria, dan contoh data proyek
 ```
 
 ### 4. Jalankan Server Lokal
@@ -130,7 +142,7 @@ Jalankan rangkaian pengujian PHPUnit:
 ```bash
 ./vendor/bin/phpunit --testdox
 ```
-*Hasil uji: 17/17 tes lulus (77 assertions).*
+*Hasil uji: 24/24 tes lulus (122 assertions).*
 
 ---
 

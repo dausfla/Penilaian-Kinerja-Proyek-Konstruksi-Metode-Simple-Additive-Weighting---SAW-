@@ -4,6 +4,7 @@ namespace App\Controllers;
 
 use App\Models\KriteriaModel;
 use App\Models\PengaturanModel;
+use App\Services\EvaluasiService;
 
 class KriteriaController extends BaseController
 {
@@ -70,7 +71,10 @@ class KriteriaController extends BaseController
             ]);
         }
 
-        return redirect()->to(site_url('kriteria'))->with('success', 'Kriteria dan bobot penilaian berhasil diperbarui. Total bobot valid: 1,00.');
+        // Peringkat langsung mengikuti bobot terbaru
+        (new EvaluasiService())->hitungUlangSemua();
+
+        return redirect()->to(site_url('kriteria'))->with('success', 'Kriteria dan bobot berhasil diperbarui (total 1,00). Peringkat seluruh proyek telah dihitung ulang dengan bobot terbaru.');
     }
 
     public function updatePengaturan()
@@ -94,6 +98,9 @@ class KriteriaController extends BaseController
         $this->pengaturanModel->setSetting('batas_baik', (string)$batasBaik);
         $this->pengaturanModel->setSetting('batas_perhatian', (string)$batasPerhatian);
 
-        return redirect()->to(site_url('kriteria'))->with('success', 'Batas nilai kategori kinerja berhasil diperbarui.');
+        // Kategori proyek langsung mengikuti batas terbaru
+        (new EvaluasiService())->hitungUlangSemua();
+
+        return redirect()->to(site_url('kriteria'))->with('success', 'Batas kategori kinerja berhasil diperbarui. Kategori seluruh proyek telah disesuaikan.');
     }
 }

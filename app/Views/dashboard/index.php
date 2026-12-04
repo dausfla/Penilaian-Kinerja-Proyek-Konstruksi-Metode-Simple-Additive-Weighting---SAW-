@@ -1,6 +1,10 @@
 <?= $this->extend('layout/main') ?>
 
 <?= $this->section('content') ?>
+<?php
+  $minProyek         = $minProyek ?? 2;
+  $dapatDibandingkan = $dapatDibandingkan ?? (count($hasilList ?? []) >= $minProyek);
+?>
 <!-- Top Banner Evaluasi Proyek -->
 <div class="card card-modern hero-card mb-4 text-white" style="background: linear-gradient(135deg, #0f172a 0%, #1e293b 60%, #090d16 100%); border-left: 5px solid var(--amber-500);">
   <div class="card-body p-4 d-flex flex-wrap align-items-center justify-content-between gap-3">
@@ -28,6 +32,14 @@
         <i class="bi bi-arrow-repeat"></i>
         <span>Hitung Ulang</span>
       </a>
+
+      <!-- Tombol Rincian Perhitungan -->
+      <?php if (!empty($hasilList)): ?>
+        <a href="<?= site_url('dashboard/rincian/' . $activePeriode['id']) ?>" class="btn btn-outline-light btn-sm fw-semibold d-flex align-items-center gap-1 py-2">
+          <i class="bi bi-calculator"></i>
+          <span>Rincian Perhitungan</span>
+        </a>
+      <?php endif; ?>
 
       <!-- Tombol Cetak PDF -->
       <?php if (!empty($hasilList)): ?>
@@ -103,15 +115,15 @@
   </div>
 </div>
 
-<?php if (count($hasilList) === 1): ?>
-<!-- Peringatan: SAW butuh pembanding -->
+<?php if (!empty($hasilList) && ! $dapatDibandingkan): ?>
+<!-- Peringatan: SAW butuh pembanding (minimal 2 proyek) -->
 <div class="alert alert-warning d-flex align-items-start gap-3 shadow-sm mb-4" role="alert">
   <i class="bi bi-exclamation-diamond-fill fs-4 flex-shrink-0 lh-1 mt-1"></i>
   <div class="flex-grow-1">
     <div class="fw-bold mb-1">Perlu minimal 2 proyek agar penilaian bermakna</div>
     <div class="small mb-2">
       Metode SAW menilai setiap proyek dengan <strong>membandingkannya</strong> terhadap proyek lain dalam periode yang sama.
-      Saat ini baru ada <strong>1 proyek</strong>, sehingga skornya otomatis <strong>1,00 (Baik)</strong> dan belum mencerminkan kinerja sebenarnya.
+      Saat ini baru ada <strong>1 proyek</strong>, sehingga peringkat dan kategori <strong>belum dapat ditetapkan</strong>. Tambahkan minimal <?= $minProyek ?> proyek agar hasilnya dapat dibaca secara objektif.
     </div>
     <button type="button" class="btn btn-sm btn-dark fw-semibold" data-bs-toggle="modal" data-bs-target="#modalTambahProyek">
       <i class="bi bi-plus-lg me-1"></i> Tambah Proyek Pembanding
@@ -165,7 +177,9 @@
               <tr>
                 <!-- Rank Badge -->
                 <td class="text-center cell-lead">
-                  <?php if ($h['peringkat'] == 1): ?>
+                  <?php if (! $dapatDibandingkan): ?>
+                    <span class="rank-badge rank-normal" title="Belum ada pembanding">&ndash;</span>
+                  <?php elseif ($h['peringkat'] == 1): ?>
                     <span class="rank-badge rank-gold" title="Peringkat 1">1</span>
                   <?php elseif ($h['peringkat'] == 2): ?>
                     <span class="rank-badge rank-silver" title="Peringkat 2">2</span>
@@ -212,7 +226,9 @@
 
                 <!-- Kategori Badge -->
                 <td class="text-center" data-label="Kategori">
-                  <?php if ($h['kategori'] === 'Baik'): ?>
+                  <?php if (! $dapatDibandingkan): ?>
+                    <span class="badge bg-secondary-subtle text-secondary border">Belum Dapat Dibandingkan</span>
+                  <?php elseif ($h['kategori'] === 'Baik'): ?>
                     <span class="badge-kategori badge-baik">
                       <i class="bi bi-check-circle-fill"></i> Baik
                     </span>

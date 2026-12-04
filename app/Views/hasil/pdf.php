@@ -1,3 +1,8 @@
+<?php
+  $rincian           = $rincian ?? [];
+  $minProyek         = $minProyek ?? 2;
+  $dapatDibandingkan = $dapatDibandingkan ?? (count($hasilList ?? []) >= $minProyek);
+?>
 <!DOCTYPE html>
 <html>
 <head>
@@ -246,8 +251,8 @@
         <div class="company-sub"><?= esc($settings['alamat_perusahaan'] ?? '(Head Quarter): Pasirmulya, Kecamatan Bogor Barat, Kota Bogor, Jawa Barat 16118') ?></div>
       </td>
       <td style="width: 32%; text-align: right; vertical-align: middle;">
-        <div style="font-size: 10px; font-weight: bold; color: #d97706; text-transform: uppercase;">Sistem Pendukung Keputusan</div>
-        <div style="font-size: 8px; color: #475569;">Metode Simple Additive Weighting (SAW)</div>
+        <div style="font-size: 10px; font-weight: bold; color: #d97706; text-transform: uppercase;">SIPEKO</div>
+        <div style="font-size: 8px; color: #475569;">Sistem Penilaian Kinerja Proyek &bull; Metode SAW</div>
         <div style="font-size: 7.5px; color: #64748b; margin-top: 2px;">Dokumen Eksekutif Resmi</div>
       </td>
     </tr>
@@ -267,7 +272,7 @@
     </tr>
     <tr>
       <td style="font-weight: bold;">Dicetak Oleh</td>
-      <td>: <?= !empty($printedBy) && $printedBy !== 'Administrator' ? esc($printedBy) : 'Muhamad Firdaus' ?> (Administrator SPK)</td>
+      <td>: <?= !empty($printedBy) && $printedBy !== 'Administrator' ? esc($printedBy) : 'Muhamad Firdaus' ?> (Administrator SIPEKO)</td>
       <td style="font-weight: bold;">Status Evaluasi</td>
       <td>: Terkalkulasi Otomatis (Metode SAW)</td>
     </tr>
@@ -287,12 +292,12 @@
     </tr>
   </table>
 
-  <?php if (count($hasilList) === 1): ?>
+  <?php if (! $dapatDibandingkan): ?>
   <!-- Catatan: SAW butuh pembanding -->
   <div style="border: 1px solid #f59e0b; background: #fffbeb; color: #92400e; padding: 6px 9px; margin: 8px 0 4px; font-size: 9px; line-height: 1.45;">
     <strong>Catatan:</strong> Laporan ini hanya memuat <strong>1 proyek</strong>. Metode SAW menilai proyek dengan membandingkannya
-    terhadap proyek lain dalam periode yang sama, sehingga skor 1,00 (Baik) di bawah ini <strong>belum mencerminkan kinerja sebenarnya</strong>.
-    Disarankan menilai minimal 2 proyek sebelum laporan digunakan sebagai dasar keputusan.
+    terhadap proyek lain dalam periode yang sama, sehingga peringkat dan kategori <strong>belum dapat ditetapkan</strong>.
+    Nilai minimal <?= $minProyek ?> proyek sebelum laporan digunakan sebagai dasar keputusan.
   </div>
   <?php endif; ?>
 
@@ -309,7 +314,7 @@
         <th style="width: 78px;" class="text-right">Realisasi (Rp)</th>
         <th style="width: 38px;">C2 (%)</th>
         <th style="width: 36px;">C5 (Hr)</th>
-        <th style="width: 46px;">Skor SAW</th>
+        <th style="width: 46px;">Skor Kinerja</th>
         <th style="width: 76px;">Kategori</th>
       </tr>
     </thead>
@@ -322,7 +327,7 @@
                         : ($rab * ((float)($h['c2'] ?? 100) / 100));
         ?>
         <tr>
-          <td class="text-center fw-bold" style="font-size: 9px;"><?= $h['peringkat'] ?></td>
+          <td class="text-center fw-bold" style="font-size: 9px;"><?= $dapatDibandingkan ? $h['peringkat'] : '&ndash;' ?></td>
           <td class="text-center fw-bold"><?= esc($h['proyek_kode']) ?></td>
           <td>
             <div class="fw-bold"><?= esc($h['proyek_nama']) ?></div>
@@ -335,7 +340,9 @@
           <td class="text-center"><?= (int)$h['c5'] ?></td>
           <td class="text-center fw-bold" style="font-size: 9.5px; color: #0f172a;"><?= number_format((float)$h['vi'], 4) ?></td>
           <td class="text-center">
-            <?php if ($h['kategori'] === 'Baik'): ?>
+            <?php if (! $dapatDibandingkan): ?>
+              <span style="font-size: 7.5px; color: #475569;">Belum Dibandingkan</span>
+            <?php elseif ($h['kategori'] === 'Baik'): ?>
               <span class="badge-baik">Baik</span>
             <?php elseif ($h['kategori'] === 'Perlu Perhatian'): ?>
               <span class="badge-perhatian">Perlu Perhatian</span>
@@ -383,12 +390,14 @@
       <table style="width: 100%; border-collapse: collapse;">
         <tr>
           <td class="project-card-header" style="width: 65%;">
-            <span style="color: #f59e0b; margin-right: 4px;">#<?= $h['peringkat'] ?></span> 
+            <span style="color: #f59e0b; margin-right: 4px;">#<?= $dapatDibandingkan ? $h['peringkat'] : '&ndash;' ?></span> 
             [<?= esc($h['proyek_kode']) ?>] <?= esc($h['proyek_nama']) ?>
           </td>
           <td class="project-card-header text-right" style="width: 35%;">
-            <span style="font-weight: normal; font-size: 8px; margin-right: 5px;">Skor SAW (V): <strong><?= number_format((float)$h['vi'], 4) ?></strong></span>
-            <?php if ($h['kategori'] === 'Baik'): ?>
+            <span style="font-weight: normal; font-size: 8px; margin-right: 5px;">Skor Kinerja: <strong><?= number_format((float)$h['vi'], 4) ?></strong></span>
+            <?php if (! $dapatDibandingkan): ?>
+              <span style="font-size: 7.5px; color: #475569;">Belum Dibandingkan</span>
+            <?php elseif ($h['kategori'] === 'Baik'): ?>
               <span class="badge-baik">Baik</span>
             <?php elseif ($h['kategori'] === 'Perlu Perhatian'): ?>
               <span class="badge-perhatian">Perlu Perhatian</span>
@@ -543,10 +552,10 @@
       <td>
         <div>Bogor, <?= $printDate ?></div>
         <div style="margin-top: 3px;">Dibuat Oleh,</div>
-        <div style="font-weight: bold; color: #0f172a;">Administrator SPK</div>
+        <div style="font-weight: bold; color: #0f172a;">Administrator SIPEKO</div>
         <div class="sig-space"></div>
         <div style="font-weight: bold; text-decoration: underline; color: #0f172a;"><?= !empty($printedBy) && $printedBy !== 'Administrator' ? esc($printedBy) : 'Muhamad Firdaus' ?></div>
-        <div style="color: #64748b; font-size: 8px;">Pengelola Sistem SPK Konstruksi</div>
+        <div style="color: #64748b; font-size: 8px;">Pengelola Sistem SIPEKO</div>
       </td>
       <td>
         <div style="visibility: hidden;">Tanggal Pengesahan</div>
@@ -558,6 +567,82 @@
       </td>
     </tr>
   </table>
+
+  <?php if (!empty($rincian['results'])): ?>
+    <?php
+      $rc       = $rincian['criteria'];
+      $rx       = $rincian['matrix_x'];
+      $rr       = $rincian['matrix_r'];
+      $rw       = $rincian['matrix_w'];
+      $rex      = $rincian['col_extremes'];
+      $fmtX = static function (string $kode, float $v): string {
+          if ($kode === 'C2') { return number_format($v, 2, ',', '.') . '%'; }
+          return number_format($v, 0, ',', '.');
+      };
+      $fmt4 = static fn (float $v): string => number_format($v, 4, ',', '.');
+    ?>
+    <!-- LAMPIRAN: RINCIAN PERHITUNGAN -->
+    <div style="page-break-before: always;"></div>
+    <div class="section-title">Lampiran. Rincian Perhitungan Skor Kinerja</div>
+    <div style="font-size: 8px; color: #334155; margin-bottom: 6px;">
+      Skor dihitung dengan metode Simple Additive Weighting (SAW) dalam tiga tahap: (1) nilai lapangan dikumpulkan,
+      (2) nilai disetarakan ke skala 0&ndash;1 &mdash; kriteria <em>Benefit</em>: nilai &divide; nilai tertinggi; kriteria <em>Cost</em>: nilai terendah &divide; nilai,
+      (3) nilai setara dikalikan bobot lalu dijumlahkan menjadi skor akhir.
+    </div>
+
+    <div style="font-size: 8.5px; font-weight: bold; margin: 6px 0 3px;">A. Kriteria, Bobot &amp; Nilai Acuan</div>
+    <table class="data-table">
+      <thead><tr><th style="width: 30px;">Kode</th><th>Kriteria</th><th style="width: 45px;">Sifat</th><th style="width: 45px;">Bobot</th><th style="width: 90px;">Nilai Acuan</th></tr></thead>
+      <tbody>
+        <?php foreach ($rc as $kode => $c): $isCost = $c['atribut'] === 'cost'; ?>
+          <tr>
+            <td class="text-center fw-bold"><?= esc($kode) ?></td>
+            <td><?= esc($c['nama']) ?></td>
+            <td class="text-center"><?= $isCost ? 'Cost' : 'Benefit' ?></td>
+            <td class="text-center"><?= number_format($c['bobot'], 2, ',', '.') ?></td>
+            <td class="text-center"><?= $isCost ? 'Terendah' : 'Tertinggi' ?>: <?= $fmtX($kode, (float)($isCost ? $rex[$kode]['min'] : $rex[$kode]['max'])) ?><?= !empty($rex[$kode]['shift']) ? '*' : '' ?></td>
+          </tr>
+        <?php endforeach; ?>
+      </tbody>
+    </table>
+
+    <?php foreach ([
+        ['B. Nilai Lapangan', $rx, 'x'],
+        ['C. Nilai Setara (Skala 0–1)', $rr, 'r'],
+        ['D. Kontribusi Terbobot (Nilai Setara × Bobot) & Skor Akhir', $rw, 'w'],
+    ] as [$judul, $matrix, $jenis]): ?>
+      <div style="font-size: 8.5px; font-weight: bold; margin: 8px 0 3px;"><?= esc($judul) ?></div>
+      <table class="data-table">
+        <thead>
+          <tr>
+            <?php if ($jenis === 'w'): ?><th style="width: 24px;">Rank</th><?php endif; ?>
+            <th>Proyek</th>
+            <?php foreach ($rc as $kode => $c): ?><th style="width: 46px;"><?= esc($kode) ?></th><?php endforeach; ?>
+            <?php if ($jenis === 'w'): ?><th style="width: 50px;">Skor Akhir</th><?php endif; ?>
+          </tr>
+        </thead>
+        <tbody>
+          <?php foreach ($rincian['results'] as $altId => $r): ?>
+            <tr>
+              <?php if ($jenis === 'w'): ?><td class="text-center fw-bold"><?= $dapatDibandingkan ? $r['peringkat'] : '&ndash;' ?></td><?php endif; ?>
+              <td><?= esc($r['proyek']['kode'] ?? '') ?> &ndash; <?= esc($r['proyek']['nama'] ?? '') ?></td>
+              <?php foreach ($rc as $kode => $c): ?>
+                <td class="text-center"><?= $jenis === 'x' ? $fmtX($kode, (float)$matrix[$altId][$kode]) : $fmt4((float)$matrix[$altId][$kode]) ?></td>
+              <?php endforeach; ?>
+              <?php if ($jenis === 'w'): ?><td class="text-center fw-bold"><?= $fmt4((float)$r['vi']) ?></td><?php endif; ?>
+            </tr>
+          <?php endforeach; ?>
+        </tbody>
+      </table>
+    <?php endforeach; ?>
+
+    <div style="font-size: 7.5px; color: #64748b; margin-top: 6px;">
+      Skor bersifat relatif terhadap proyek lain dalam sesi evaluasi yang sama. Nilai ditampilkan dengan pembulatan 4 desimal.
+      <?php if (in_array(true, $rincian['cost_shift_applied'] ?? [], true)): ?>
+        * Kriteria Cost bernilai 0 ditambah 1 pada seluruh kolomnya sebelum disetarakan, untuk menghindari pembagian dengan nol.
+      <?php endif; ?>
+    </div>
+  <?php endif; ?>
 
 </body>
 </html>

@@ -186,6 +186,36 @@ final class SawServiceTest extends CIUnitTestCase
         $this->assertSame('Baik', $res['kategori']);
         $this->assertEquals(1.0, $output['matrix_r'][1]['C1']);
         $this->assertEquals(1.0, $output['matrix_r'][1]['C2']);
+        $this->assertFalse($output['dapat_dibandingkan'], 'Satu proyek tidak memiliki pembanding.');
+    }
+
+    public function testTwoProjectsAreComparable(): void
+    {
+        $criteria = [
+            'C1' => ['kode' => 'C1', 'nama' => 'Mutu', 'atribut' => 'benefit', 'bobot' => 0.60],
+            'C2' => ['kode' => 'C2', 'nama' => 'Biaya', 'atribut' => 'cost', 'bobot' => 0.40],
+        ];
+
+        $alternatives = [
+            ['id' => 1, 'nama' => 'A', 'criteria' => ['C1' => 3, 'C2' => 100]],
+            ['id' => 2, 'nama' => 'B', 'criteria' => ['C1' => 2, 'C2' => 80]],
+        ];
+
+        $output = $this->service->calculateSaw($alternatives, $criteria);
+
+        $this->assertTrue($output['dapat_dibandingkan']);
+        // A: 0.6*(3/3) + 0.4*(80/100) = 0.92 ; B: 0.6*(2/3) + 0.4*(80/80) = 0.80
+        $this->assertEquals(0.92, $output['results'][1]['vi']);
+        $this->assertEquals(0.80, $output['results'][2]['vi']);
+        $this->assertSame(1, $output['results'][1]['peringkat']);
+    }
+
+    public function testEmptyAlternativesReturnsConsistentShape(): void
+    {
+        $output = $this->service->calculateSaw([], ['C1' => ['atribut' => 'benefit', 'bobot' => 1.0]]);
+
+        $this->assertSame([], $output['results']);
+        $this->assertFalse($output['dapat_dibandingkan']);
     }
 
     public function testRejectsInvalidTotalWeight(): void

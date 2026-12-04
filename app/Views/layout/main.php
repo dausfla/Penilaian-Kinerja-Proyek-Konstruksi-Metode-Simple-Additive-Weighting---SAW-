@@ -40,6 +40,11 @@
         <span>Evaluasi & Peringkat</span>
       </a>
 
+      <a href="<?= site_url('dashboard/rincian') ?>" class="nav-item-link <?= url_is('dashboard/rincian*') ? 'active' : '' ?>">
+        <i class="bi bi-calculator"></i>
+        <span>Rincian Perhitungan</span>
+      </a>
+
       <a href="<?= site_url('pengaturan') ?>" class="nav-item-link <?= (url_is('pengaturan*') || url_is('kriteria*')) ? 'active' : '' ?>">
         <i class="bi bi-sliders"></i>
         <span>Pengaturan & Bobot</span>
@@ -74,7 +79,7 @@
           <i class="bi bi-list fs-5"></i>
         </button>
         <div class="topbar-heading">
-          <h1 class="topbar-title"><?= esc($page_title ?? 'SPK Kinerja Proyek') ?></h1>
+          <h1 class="topbar-title"><?= esc($page_title ?? 'SIPEKO') ?></h1>
           <p class="topbar-subtitle d-none d-sm-block">Metode Simple Additive Weighting (SAW) &bull; PT Rancang Bangun Sedaya</p>
         </div>
       </div>
@@ -126,7 +131,7 @@
 
     <!-- Footer -->
     <footer class="py-3 px-4 text-center text-muted border-top bg-white small">
-      &copy; <?= date('Y') ?> PT Rancang Bangun Sedaya &bull; Sistem Pendukung Keputusan Kinerja Proyek Konstruksi
+      &copy; <?= date('Y') ?> PT Rancang Bangun Sedaya &bull; SIPEKO &bull; Sistem Penilaian Kinerja Proyek Konstruksi
     </footer>
   </div>
 

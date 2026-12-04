@@ -30,6 +30,8 @@ $routes->group('', ['filter' => 'auth'], static function ($routes) {
     $routes->get('dashboard/hapus/(:num)', 'DashboardController::hapusProyek/$1');
     $routes->get('dashboard/pdf', 'DashboardController::pdf');
     $routes->get('dashboard/pdf/(:num)', 'DashboardController::pdf/$1');
+    $routes->get('dashboard/rincian', 'DashboardController::rincian');
+    $routes->get('dashboard/rincian/(:num)', 'DashboardController::rincian/$1');
 
     $routes->get('pengaturan', 'KriteriaController::index');
     $routes->addRedirect('proyek', 'dashboard');

@@ -99,7 +99,7 @@ final class HasilViewTest extends CIUnitTestCase
         // Verify Address and Admin Name
         $this->assertStringContainsString('(Head Quarter): Pasirmulya, Kecamatan Bogor Barat, Kota Bogor, Jawa Barat 16118', $html);
         $this->assertStringContainsString('Muhamad Firdaus', $html);
-        $this->assertStringContainsString('Administrator SPK', $html);
+        $this->assertStringContainsString('Administrator SIPEKO', $html);
         $this->assertStringNotContainsString('Jl. Konstruksi Raya No. 88, Jakarta Selatan', $html);
     }
 
@@ -171,6 +171,42 @@ final class HasilViewTest extends CIUnitTestCase
         $this->assertStringContainsString('Seluruh Proyek Aktif', $html);
         $this->assertStringNotContainsString('Ganti Periode', $html);
         $this->assertStringNotContainsString('Dalam Sesi Ini', $html);
+
+        // Hanya 1 proyek: peringkat & kategori belum dapat ditetapkan
+        $this->assertStringContainsString('minimal 2 proyek', $html);
+        $this->assertStringContainsString('Belum Dapat Dibandingkan', $html);
+        $this->assertStringContainsString('Rincian Perhitungan', $html);
+    }
+
+    public function testRincianViewShowsEveryCalculationStage(): void
+    {
+        $criteria = [
+            'C1' => ['kode' => 'C1', 'nama' => 'Mutu & Kualitas Hasil Fisik', 'atribut' => 'benefit', 'bobot' => 0.60],
+            'C2' => ['kode' => 'C2', 'nama' => 'Biaya terhadap RAB', 'atribut' => 'cost', 'bobot' => 0.40],
+        ];
+        $alternatives = [
+            ['id' => 1, 'nama' => 'Villa Bogor', 'kode' => 'PRJ-01', 'criteria' => ['C1' => 3, 'C2' => 100]],
+            ['id' => 2, 'nama' => 'Kantor Sentul', 'kode' => 'PRJ-02', 'criteria' => ['C1' => 2, 'C2' => 80]],
+        ];
+        $rincian = (new \App\Services\SawService())->calculateSaw($alternatives, $criteria);
+
+        $html = view('dashboard/rincian', [
+            'title'             => 'Rincian Perhitungan Skor Kinerja',
+            'page_title'        => 'Rincian Perhitungan Skor Kinerja',
+            'periode'           => ['id' => 1, 'nama' => 'Evaluasi 2026'],
+            'rincian'           => $rincian,
+            'jumlahProyek'      => 2,
+            'dapatDibandingkan' => true,
+            'minProyek'         => 2,
+        ]);
+
+        $this->assertStringContainsString('Nilai Lapangan per Proyek', $html);
+        $this->assertStringContainsString('Nilai Setara (Skala 0&ndash;1)', $html);
+        $this->assertStringContainsString('Kontribusi Terbobot, Skor Akhir', $html);
+        $this->assertStringContainsString('Villa Bogor', $html);
+        // A: 0.6*(3/3) + 0.4*(80/100) = 0,9200
+        $this->assertStringContainsString('0,9200', $html);
+        $this->assertStringNotContainsString('Belum Dapat Dibandingkan', $html);
     }
 
     public function testPdfViewRendersExecutiveSummaryWithProjectIdentityAndRealization(): void

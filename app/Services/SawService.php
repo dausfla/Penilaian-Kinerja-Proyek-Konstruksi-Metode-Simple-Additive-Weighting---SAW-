@@ -150,11 +150,15 @@ class SawService
     {
         if (empty($alternatives)) {
             return [
-                'alternatives' => [],
-                'matrix_x'     => [],
-                'matrix_r'     => [],
-                'matrix_w'     => [],
-                'summary'      => [],
+                'results'            => [],
+                'matrix_x'           => [],
+                'matrix_r'           => [],
+                'matrix_w'           => [],
+                'criteria'           => [],
+                'col_extremes'       => [],
+                'cost_shift_applied' => [],
+                'dapat_dibandingkan' => false,
+                'thresholds'         => [],
             ];
         }
 
@@ -326,6 +330,9 @@ class SawService
             'criteria'           => $normCriteria,
             'col_extremes'       => $colExtremes,
             'cost_shift_applied' => $costShiftApplied,
+            // Normalisasi membandingkan setiap proyek terhadap proyek lain (nilai max/min kolom),
+            // sehingga peringkat baru bermakna jika ada minimal 2 proyek.
+            'dapat_dibandingkan' => !$isSingle,
             'thresholds'         => [
                 'batas_baik'      => $batasBaik,
                 'batas_perhatian' => $batasPerhatian,

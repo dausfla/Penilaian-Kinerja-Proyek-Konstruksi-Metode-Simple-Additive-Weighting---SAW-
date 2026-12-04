@@ -50,7 +50,7 @@
                         <?php elseif ($k['kode'] === 'C4'): ?>
                           <i class="bi bi-info-circle me-1"></i> Skor BAST rubrik (1 - 3)
                         <?php elseif ($k['kode'] === 'C5'): ?>
-                          <i class="bi bi-info-circle me-1"></i> Durasi Waktu Penyelesaian (Selesai - Mulai dalam Hari)
+                          <i class="bi bi-info-circle me-1"></i> (Durasi Aktual / Durasi Rencana) &times; 100%
                         <?php elseif ($k['kode'] === 'C6'): ?>
                           <i class="bi bi-info-circle me-1"></i> Tingkat Kepuasan Klien/Owner (1 - 3)
                         <?php elseif ($k['kode'] === 'C7'): ?>

@@ -36,18 +36,14 @@ class SawService
         // C4: Ketepatan Serah Terima (Benefit) = Skor BAST 1 s.d. 3 dari rubrik
         $c4 = (float)($rawItem['skor_bast'] ?? 3);
 
-        // C5: Waktu / Durasi Penyelesaian Proyek (Cost) = durasi hari dari tanggal mulai sampai selesai
-        if (!empty($rawItem['tanggal_mulai']) && !empty($rawItem['tanggal_selesai_aktual'])) {
-            $c5 = (float)$this->calculateC5Duration(
-                $rawItem['tanggal_mulai'],
-                $rawItem['tanggal_selesai_aktual']
-            );
-        } else {
-            $c5 = (float)$this->calculateC5Delay(
-                $rawItem['tanggal_selesai_rencana'] ?? '',
-                $rawItem['tanggal_selesai_aktual'] ?? ''
-            );
-        }
+        // C5: Waktu Penyelesaian Proyek (Cost) = (durasi aktual / durasi rencana) * 100
+        // Sejalan dengan C2: realisasi dibandingkan dengan rencananya sendiri,
+        // sehingga proyek berdurasi panjang tidak otomatis dinilai lebih buruk.
+        $c5 = $this->calculateC5Rasio(
+            (string)($rawItem['tanggal_mulai'] ?? ''),
+            (string)($rawItem['tanggal_selesai_rencana'] ?? ''),
+            (string)($rawItem['tanggal_selesai_aktual'] ?? '')
+        );
 
         // C6: Tingkat Kepuasan Klien (Benefit) = Skor 1 s.d. 3
         $c6 = (float)($rawItem['skor_kepuasan_klien'] ?? 3);
@@ -85,6 +81,77 @@ class SawService
 
         $total = $pSp + $pPks;
         return (int)(1 + $total);
+    }
+
+    /**
+     * Aturan C5: Rasio waktu penyelesaian terhadap jadwal (persen).
+     *
+     *   C5 = (tgl selesai aktual - tgl mulai) / (tgl selesai rencana - tgl mulai) * 100
+     *
+     * 100 = tepat waktu, < 100 = lebih cepat, > 100 = terlambat.
+     * Jika tanggal tidak lengkap atau tidak valid (durasi rencana <= 0, atau
+     * selesai aktual sebelum tanggal mulai) dianggap sesuai jadwal (100) agar
+     * perhitungan tidak gagal; validasi input mencegah kondisi tersebut.
+     */
+    public function calculateC5Rasio(string $tglMulai, string $tglRencana, string $tglAktual): float
+    {
+        if ($tglMulai === '' || $tglRencana === '' || $tglAktual === '') {
+            return 100.0;
+        }
+
+        try {
+            $mulai   = new DateTime($tglMulai);
+            $rencana = new DateTime($tglRencana);
+            $aktual  = new DateTime($tglAktual);
+        } catch (\Throwable $e) {
+            return 100.0;
+        }
+
+        $durasiRencana = (int)$mulai->diff($rencana)->format('%r%a');
+        $durasiAktual  = (int)$mulai->diff($aktual)->format('%r%a');
+
+        if ($durasiRencana <= 0 || $durasiAktual < 0) {
+            return 100.0;
+        }
+
+        // Selesai di hari yang sama dengan tanggal mulai dihitung 1 hari kerja
+        return round(max(1, $durasiAktual) / $durasiRencana * 100, 4);
+    }
+
+    /**
+     * Selisih hari selesai aktual terhadap rencana (positif = terlambat,
+     * negatif = lebih cepat). Dipakai untuk keterangan pada tampilan dan laporan.
+     */
+    public static function selisihHariJadwal(?string $tglRencana, ?string $tglAktual): ?int
+    {
+        if (empty($tglRencana) || empty($tglAktual)) {
+            return null;
+        }
+
+        try {
+            return (int)(new DateTime($tglRencana))->diff(new DateTime($tglAktual))->format('%r%a');
+        } catch (\Throwable $e) {
+            return null;
+        }
+    }
+
+    /**
+     * Keterangan singkat status jadwal, mis. "Terlambat 12 hari".
+     */
+    public static function keteranganJadwal(?string $tglRencana, ?string $tglAktual): string
+    {
+        $selisih = self::selisihHariJadwal($tglRencana, $tglAktual);
+        if ($selisih === null) {
+            return '-';
+        }
+        if ($selisih > 0) {
+            return 'Terlambat ' . $selisih . ' hari';
+        }
+        if ($selisih < 0) {
+            return 'Lebih cepat ' . abs($selisih) . ' hari';
+        }
+
+        return 'Tepat waktu';
     }
 
     /**

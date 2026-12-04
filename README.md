@@ -21,7 +21,7 @@ Aplikasi berbasis web resmi untuk mengevaluasi, membandingkan, serta merangking 
    - Penilaian proyek bersifat universal langsung untuk seluruh proyek aktif tanpa sistem periode yang berbelit.
 2. **Form Modal Input Cepat & Scrollable**:
    - Menambah proyek baru dan menginput nilai riil 7 kriteria dalam **1 form terpadu**.
-   - Input tanggal praktis: **Tanggal Mulai** dan **Tanggal Selesai Proyek** (sistem otomatis menghitung durasi waktu C5).
+   - Input tanggal praktis: **Tanggal Mulai** dan **Tanggal Selesai Proyek** (C5 dihitung otomatis sebagai persentase durasi aktual terhadap durasi rencana).
    - Kriteria kualitatif (C1, C3, C4, C6, C7) dinilai dengan **rubrik Skor 1 s.d. 3** yang dijelaskan langsung pada form.
 3. **Kalkulasi Otomatis Metode SAW**:
    - Normalisasi matriks untuk kriteria Keuntungan (*Benefit*) dan Biaya/Waktu (*Cost*).
@@ -50,7 +50,7 @@ Total pembobotan seluruh kriteria wajib tepat **100% (1,00)**:
 | **C2** | **Realisasi Biaya terhadap RAB** | *Cost* | **20% (0,20)** | Biaya Pengeluaran Realisasi (Rp) vs RAB |
 | **C3** | **Dokumentasi Foto Progres Lapangan** | *Benefit* | **15% (0,15)** | Kerapihan & Kelengkapan Arsip Foto (**Skor 1 – 3**) |
 | **C4** | **Ketepatan & Kualitas BAST** | *Benefit* | **15% (0,15)** | Kualitas Berita Acara Serah Terima (**Skor 1 – 3**) |
-| **C5** | **Waktu / Durasi Penyelesaian Proyek** | *Cost* | **10% (0,10)** | Durasi Pelaksanaan Proyek (**Tanggal Selesai - Mulai**) |
+| **C5** | **Waktu Penyelesaian Proyek** | *Cost* | **10% (0,10)** | (**Durasi Aktual / Durasi Rencana**) × 100%; 100% = tepat waktu, di atas 100% = terlambat |
 | **C6** | **Tingkat Kepuasan Klien / Owner** | *Benefit* | **10% (0,10)** | Rating Kepuasan Pelanggan / Owner (**Skor 1 – 3**) |
 | **C7** | **Penerapan K3 & Keselamatan Kerja** | *Benefit* | **10% (0,10)** | Kepatuhan SMKK & Zero Accident (**Skor 1 – 3**) |
 

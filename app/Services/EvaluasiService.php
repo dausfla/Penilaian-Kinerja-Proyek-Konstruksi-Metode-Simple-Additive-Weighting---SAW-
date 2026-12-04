@@ -56,19 +56,7 @@ class EvaluasiService
 
         $alternatives = [];
         foreach ($penilaians as $pen) {
-            $rawValues = [
-                'progres_rencana'         => $pen['progres_rencana'],
-                'progres_aktual'          => $pen['progres_aktual'],
-                'nilai_rab'               => $pen['nilai_rab'],
-                'biaya_realisasi'         => $pen['biaya_realisasi'],
-                'skor_foto_progres'       => (int)($pen['skor_foto_progres'] ?? 3),
-                'skor_bast'               => (int)($pen['skor_bast'] ?? 3),
-                'skor_kepuasan_klien'     => (int)($pen['skor_kepuasan_klien'] ?? 3),
-                'skor_k3'                 => (int)($pen['skor_k3'] ?? 3),
-                'tanggal_mulai'           => $pen['tanggal_mulai'] ?? null,
-                'tanggal_selesai_rencana' => $pen['tanggal_selesai_rencana'],
-                'tanggal_selesai_aktual'  => $pen['tanggal_selesai_aktual'],
-            ];
+            $rawValues = self::nilaiMentah($pen);
 
             $alternatives[] = [
                 'id'       => $pen['proyek_id'],
@@ -87,6 +75,28 @@ class EvaluasiService
         $output['alternatives'] = $alternatives;
 
         return $output;
+    }
+
+    /**
+     * Susun nilai mentah satu proyek dari baris penilaian (+ data proyek).
+     * Dipakai oleh perhitungan, pratinjau, dan form agar semua halaman
+     * memakai data dan rumus yang sama.
+     */
+    public static function nilaiMentah(array $pen): array
+    {
+        return [
+            'progres_rencana'         => $pen['progres_rencana'] ?? null,
+            'progres_aktual'          => $pen['progres_aktual'] ?? 3,
+            'nilai_rab'               => $pen['nilai_rab'] ?? 0,
+            'biaya_realisasi'         => $pen['biaya_realisasi'] ?? 0,
+            'skor_foto_progres'       => (int)($pen['skor_foto_progres'] ?? 3),
+            'skor_bast'               => (int)($pen['skor_bast'] ?? 3),
+            'skor_kepuasan_klien'     => (int)($pen['skor_kepuasan_klien'] ?? 3),
+            'skor_k3'                 => (int)($pen['skor_k3'] ?? 3),
+            'tanggal_mulai'           => $pen['tanggal_mulai'] ?? null,
+            'tanggal_selesai_rencana' => $pen['tanggal_selesai_rencana'] ?? null,
+            'tanggal_selesai_aktual'  => $pen['tanggal_selesai_aktual'] ?? null,
+        ];
     }
 
     /**

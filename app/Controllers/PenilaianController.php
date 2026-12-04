@@ -5,6 +5,7 @@ namespace App\Controllers;
 use App\Models\PenilaianModel;
 use App\Models\PeriodePenilaianModel;
 use App\Models\ProyekModel;
+use App\Services\EvaluasiService;
 use App\Services\SawService;
 
 class PenilaianController extends BaseController
@@ -33,16 +34,7 @@ class PenilaianController extends BaseController
 
         // Precompute preview criteria values for display
         foreach ($penilaians as &$p) {
-            $p['kriteria_preview'] = $this->sawService->calculateCriteriaValues([
-                'progres_rencana'        => $p['progres_rencana'],
-                'progres_aktual'         => $p['progres_aktual'],
-                'nilai_rab'              => $p['nilai_rab'],
-                'biaya_realisasi'        => $p['biaya_realisasi'],
-                'skor_foto_progres'      => (int)($p['skor_foto_progres'] ?? 5),
-                'skor_bast'              => $p['skor_bast'],
-                'tanggal_selesai_rencana'=> $p['tanggal_selesai_rencana'],
-                'tanggal_selesai_aktual' => $p['tanggal_selesai_aktual'],
-            ]);
+            $p['kriteria_preview'] = $this->sawService->calculateCriteriaValues(EvaluasiService::nilaiMentah($p));
         }
         unset($p);
 
@@ -80,16 +72,7 @@ class PenilaianController extends BaseController
             return redirect()->to(site_url('penilaian/' . $periodeId))->with('error', 'Data penilaian proyek tidak ditemukan.');
         }
 
-        $preview = $this->sawService->calculateCriteriaValues([
-            'progres_rencana'        => $penilaian['progres_rencana'],
-            'progres_aktual'         => $penilaian['progres_aktual'],
-            'nilai_rab'              => $penilaian['nilai_rab'],
-            'biaya_realisasi'        => $penilaian['biaya_realisasi'],
-            'skor_foto_progres'      => (int)($penilaian['skor_foto_progres'] ?? 5),
-            'skor_bast'              => $penilaian['skor_bast'],
-            'tanggal_selesai_rencana'=> $penilaian['tanggal_selesai_rencana'],
-            'tanggal_selesai_aktual' => $penilaian['tanggal_selesai_aktual'],
-        ]);
+        $preview = $this->sawService->calculateCriteriaValues(EvaluasiService::nilaiMentah($penilaian));
 
         return view('penilaian/form', [
             'title'      => 'Edit Nilai Proyek',

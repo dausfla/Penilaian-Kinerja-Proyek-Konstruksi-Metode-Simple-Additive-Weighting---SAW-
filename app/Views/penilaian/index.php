@@ -117,7 +117,7 @@
               <td>
                 <div class="d-flex align-items-center gap-1">
                   <span class="badge bg-secondary-subtle text-secondary border px-2 py-1 mono-num fw-bold">
-                    Skor <?= $p['kriteria_preview']['C3'] ?> / 5
+                    Skor <?= $p['kriteria_preview']['C3'] ?> / 3
                   </span>
                 </div>
                 <div class="text-muted" style="font-size:0.72rem;">
@@ -128,20 +128,20 @@
               <!-- C4: BAST -->
               <td>
                 <span class="badge bg-primary-subtle text-primary border px-2 py-1 mono-num fw-bold">
-                  Skor <?= $p['kriteria_preview']['C4'] ?> / 5
+                  Skor <?= $p['kriteria_preview']['C4'] ?> / 3
                 </span>
                 <div class="text-muted" style="font-size:0.72rem;">
                   Rubrik BAST
                 </div>
               </td>
 
-              <!-- C5: Keterlambatan -->
+              <!-- C5: Waktu Penyelesaian Proyek -->
               <td>
-                <div class="fw-bold mono-num <?= ($p['kriteria_preview']['C5'] > 0) ? 'text-danger' : 'text-success' ?>">
-                  <?= $p['kriteria_preview']['C5'] ?> Hari
+                <div class="fw-bold mono-num <?= ($p['kriteria_preview']['C5'] > 100) ? 'text-danger' : 'text-success' ?>">
+                  <?= number_format((float)$p['kriteria_preview']['C5'], 2, ',', '.') ?>%
                 </div>
                 <div class="text-muted" style="font-size:0.72rem;">
-                  Aktual: <?= date('d/m/Y', strtotime($p['tanggal_selesai_aktual'])) ?>
+                  <?= \App\Services\SawService::keteranganJadwal($p['tanggal_selesai_rencana'] ?? null, $p['tanggal_selesai_aktual'] ?? null) ?>
                 </div>
               </td>
 

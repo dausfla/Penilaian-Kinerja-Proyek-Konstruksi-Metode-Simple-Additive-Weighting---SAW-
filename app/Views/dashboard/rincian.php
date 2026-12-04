@@ -18,7 +18,7 @@
           return number_format($nilai, 2, ',', '.') . '%';
       }
       if ($kode === 'C5') {
-          return number_format($nilai, 0, ',', '.') . ' hr';
+          return number_format($nilai, 2, ',', '.') . '%';
       }
       return number_format($nilai, 0, ',', '.');
   };

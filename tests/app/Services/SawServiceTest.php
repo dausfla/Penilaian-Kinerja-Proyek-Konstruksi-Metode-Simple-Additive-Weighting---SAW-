@@ -41,26 +41,75 @@ final class SawServiceTest extends CIUnitTestCase
     {
         $rawDataA = [
             'progres_rencana'        => 100,
-            'progres_aktual'         => 95,
+            'progres_aktual'         => 3,
             'nilai_rab'              => 500000000,
             'biaya_realisasi'        => 490000000,
-            'skor_foto_progres'      => 5,
-            'skor_bast'              => 4,
-            'skor_kepuasan_klien'    => 5,
-            'skor_k3'                => 4,
-            'tanggal_selesai_rencana'=> '2026-06-30',
-            'tanggal_selesai_aktual' => '2026-07-05',
+            'skor_foto_progres'      => 3,
+            'skor_bast'              => 2,
+            'skor_kepuasan_klien'    => 3,
+            'skor_k3'                => 2,
+            'tanggal_mulai'          => '2026-01-01',
+            'tanggal_selesai_rencana'=> '2026-06-30', // rencana 180 hari
+            'tanggal_selesai_aktual' => '2026-07-05', // aktual 185 hari
         ];
 
         $criteriaValues = $this->service->calculateCriteriaValues($rawDataA);
 
-        $this->assertEquals(95.0, $criteriaValues['C1']);
+        $this->assertEquals(3.0, $criteriaValues['C1']);
         $this->assertEquals(98.0, $criteriaValues['C2']);
-        $this->assertEquals(5.0, $criteriaValues['C3']);
-        $this->assertEquals(4.0, $criteriaValues['C4']);
-        $this->assertEquals(5.0, $criteriaValues['C5']);
-        $this->assertEquals(5.0, $criteriaValues['C6']);
-        $this->assertEquals(4.0, $criteriaValues['C7']);
+        $this->assertEquals(3.0, $criteriaValues['C3']);
+        $this->assertEquals(2.0, $criteriaValues['C4']);
+        $this->assertEquals(102.7778, $criteriaValues['C5']); // 185 / 180 x 100
+        $this->assertEquals(3.0, $criteriaValues['C6']);
+        $this->assertEquals(2.0, $criteriaValues['C7']);
+    }
+
+    public function testC5RasioWaktuTerhadapJadwal(): void
+    {
+        // Tepat waktu = 100%
+        $this->assertEquals(100.0, $this->service->calculateC5Rasio('2026-01-01', '2026-04-11', '2026-04-11'));
+        // Lebih cepat 10 dari 100 hari = 90%
+        $this->assertEquals(90.0, $this->service->calculateC5Rasio('2026-01-01', '2026-04-11', '2026-04-01'));
+        // Terlambat 25 dari 100 hari = 125%
+        $this->assertEquals(125.0, $this->service->calculateC5Rasio('2026-01-01', '2026-04-11', '2026-05-06'));
+        // Data tidak lengkap / tidak valid dianggap sesuai jadwal
+        $this->assertEquals(100.0, $this->service->calculateC5Rasio('', '2026-04-11', '2026-04-11'));
+        $this->assertEquals(100.0, $this->service->calculateC5Rasio('2026-05-01', '2026-04-11', '2026-04-11'));
+        $this->assertEquals(100.0, $this->service->calculateC5Rasio('2026-05-01', '2026-06-01', '2026-04-11'));
+    }
+
+    public function testKeteranganJadwal(): void
+    {
+        $this->assertSame('Tepat waktu', SawService::keteranganJadwal('2026-04-11', '2026-04-11'));
+        $this->assertSame('Terlambat 5 hari', SawService::keteranganJadwal('2026-04-11', '2026-04-16'));
+        $this->assertSame('Lebih cepat 3 hari', SawService::keteranganJadwal('2026-04-11', '2026-04-08'));
+        $this->assertSame('-', SawService::keteranganJadwal(null, '2026-04-08'));
+    }
+
+    public function testProyekBesarTepatWaktuTidakKalahDariProyekKecilTerlambat(): void
+    {
+        // Proyek besar: rencana 300 hari, selesai tepat waktu.
+        $besar = $this->service->calculateCriteriaValues([
+            'tanggal_mulai' => '2026-01-01', 'tanggal_selesai_rencana' => '2026-10-28', 'tanggal_selesai_aktual' => '2026-10-28',
+        ]);
+        // Proyek kecil: rencana 30 hari, selesai 60 hari (terlambat 2x lipat).
+        $kecil = $this->service->calculateCriteriaValues([
+            'tanggal_mulai' => '2026-01-01', 'tanggal_selesai_rencana' => '2026-01-31', 'tanggal_selesai_aktual' => '2026-03-02',
+        ]);
+
+        $this->assertEquals(100.0, $besar['C5']);
+        $this->assertEquals(200.0, $kecil['C5']);
+
+        $output = $this->service->calculateSaw([
+            ['id' => 1, 'nama' => 'Besar', 'criteria' => ['C5' => $besar['C5']]],
+            ['id' => 2, 'nama' => 'Kecil', 'criteria' => ['C5' => $kecil['C5']]],
+        ], [
+            'C5' => ['kode' => 'C5', 'atribut' => 'cost', 'bobot' => 1.0],
+        ]);
+
+        $this->assertEquals(1, $output['results'][1]['peringkat']);
+        $this->assertEquals(1.0, $output['results'][1]['matrix_r']['C5']);
+        $this->assertEquals(0.5, $output['results'][2]['matrix_r']['C5']);
     }
 
     public function testPrdSection9TestDataExactMatch(): void

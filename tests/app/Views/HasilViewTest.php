@@ -239,7 +239,7 @@ final class HasilViewTest extends CIUnitTestCase
                     'c2'                      => 94.6667,
                     'c3'                      => 5.0,
                     'c4'                      => 4.0,
-                    'c5'                      => 166.0,
+                    'c5'                      => 104.5,
                     'c6'                      => 5.0,
                     'c7'                      => 5.0,
                     'vi'                      => 0.9482,
@@ -263,7 +263,7 @@ final class HasilViewTest extends CIUnitTestCase
         $this->assertStringContainsString('I. Rekapitulasi Eksekutif Hasil Penilaian Proyek', $html);
         $this->assertStringContainsString('II. Ringkasan Rinci Performa Proyek & Realisasi Lapangan', $html);
         $this->assertStringContainsString('III. Catatan & Rekomendasi Manajerial', $html);
-        $this->assertStringContainsString('Ir. Hendra Gunawan, MT.', $html);
+        $this->assertStringContainsString('Aditia Firdaus, S.M., M.M.', $html);
 
         // Identity & Realization
         $this->assertStringContainsString('PRY-001', $html);
@@ -273,14 +273,14 @@ final class HasilViewTest extends CIUnitTestCase
         $this->assertStringContainsString('1.500.000.000', $html);
         $this->assertStringContainsString('1.420.000.000', $html);
         $this->assertStringContainsString('Efisien Rp 80.000.000', $html);
-        $this->assertStringContainsString('166 Hari', $html);
+        $this->assertStringContainsString('104,50%', $html);
 
         // Criteria C1 - C7
         $this->assertStringContainsString('Mutu & Kualitas Hasil Fisik', $html);
         $this->assertStringContainsString('Pengendalian Biaya vs RAB', $html);
         $this->assertStringContainsString('Dokumentasi Foto Progres Lapangan', $html);
         $this->assertStringContainsString('Ketepatan Berita Acara (BAST)', $html);
-        $this->assertStringContainsString('Durasi Waktu Pelaksanaan', $html);
+        $this->assertStringContainsString('Waktu Penyelesaian Proyek', $html);
         $this->assertStringContainsString('Tingkat Kepuasan Klien / Owner', $html);
         $this->assertStringContainsString('Penerapan Disiplin K3 Lapangan', $html);
     }

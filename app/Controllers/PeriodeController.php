@@ -8,6 +8,7 @@ use App\Models\PengaturanModel;
 use App\Models\PenilaianModel;
 use App\Models\PeriodePenilaianModel;
 use App\Models\ProyekModel;
+use App\Services\EvaluasiService;
 use App\Services\SawService;
 use Throwable;
 
@@ -167,74 +168,16 @@ class PeriodeController extends BaseController
             return redirect()->to(site_url('penilaian/' . $id))->with('error', 'Belum ada data proyek yang dinilai pada periode ini.');
         }
 
-        $kriterias = $this->kriteriaModel->findAll();
-        $settings  = $this->pengaturanModel->getAllAsMap();
-
-        // Prepare alternatives for SawService
-        $alternatives = [];
-        foreach ($penilaians as $pen) {
-            $rawValues = [
-                'progres_rencana'        => $pen['progres_rencana'],
-                'progres_aktual'         => $pen['progres_aktual'],
-                'nilai_rab'              => $pen['nilai_rab'],
-                'biaya_realisasi'        => $pen['biaya_realisasi'],
-                'skor_foto_progres'      => (int)($pen['skor_foto_progres'] ?? 5),
-                'skor_bast'              => $pen['skor_bast'],
-                'tanggal_selesai_rencana'=> $pen['tanggal_selesai_rencana'],
-                'tanggal_selesai_aktual' => $pen['tanggal_selesai_aktual'],
-            ];
-
-            $critValues = $this->sawService->calculateCriteriaValues($rawValues);
-
-            $alternatives[] = [
-                'id'       => $pen['proyek_id'],
-                'nama'     => $pen['proyek_nama'],
-                'kode'     => $pen['proyek_kode'],
-                'criteria' => $critValues,
-                'raw'      => $rawValues,
-            ];
-        }
-
+        // Gunakan jalur perhitungan yang sama dengan dashboard (seluruh 7 kriteria, rumus terkini)
+        $evaluasi = new EvaluasiService();
         try {
-            $sawOutput = $this->sawService->calculateSaw($alternatives, $kriterias, [
-                'batas_baik'      => (float)($settings['batas_baik'] ?? 0.80),
-                'batas_perhatian' => (float)($settings['batas_perhatian'] ?? 0.60),
-            ]);
+            $evaluasi->hitung($id);
         } catch (Throwable $e) {
             return redirect()->to(site_url('penilaian/' . $id))->with('error', $e->getMessage());
         }
 
-        // Save results in transaction
-        $db = \Config\Database::connect();
-        $db->transStart();
-
-        // Clear previous results for this period
-        $this->hasilSawModel->where('periode_id', $id)->delete();
-
-        foreach ($sawOutput['results'] as $altId => $item) {
-            $this->hasilSawModel->insert([
-                'periode_id'  => $id,
-                'proyek_id'   => $altId,
-                'c1'          => $item['c1'],
-                'c2'          => $item['c2'],
-                'c3'          => $item['c3'],
-                'c4'          => $item['c4'],
-                'c5'          => $item['c5'],
-                'c6'          => $item['c6'],
-                'c7'          => $item['c7'],
-                'vi'          => $item['vi'],
-                'peringkat'   => $item['peringkat'],
-                'kategori'    => $item['kategori'],
-            ]);
-        }
-
-        // Update status periode
-        $this->periodeModel->update($id, ['status' => 'terhitung']);
-
-        $db->transComplete();
-
-        if ($db->transStatus() === false) {
-            return redirect()->to(site_url('penilaian/' . $id))->with('error', 'Gagal menyimpan hasil perhitungan SAW.');
+        if (empty($evaluasi->hitungDanSimpan($id))) {
+            return redirect()->to(site_url('penilaian/' . $id))->with('error', 'Gagal menyimpan hasil perhitungan.');
         }
 
         return redirect()->to(site_url('hasil/' . $id))->with('success', 'Kalkulasi SAW berhasil diselesaikan! Peringkat proyek telah diperbarui.');

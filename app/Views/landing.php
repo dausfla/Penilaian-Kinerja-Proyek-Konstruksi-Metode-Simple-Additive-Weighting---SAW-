@@ -9,7 +9,7 @@
     'C2' => 'Persentase biaya realisasi terhadap RAB',
     'C3' => 'Kelengkapan arsip foto progres, skor 1⁠–⁠3',
     'C4' => 'Ketepatan dan kelengkapan berita acara serah terima, skor 1⁠–⁠3',
-    'C5' => 'Lama pengerjaan dalam hari',
+    'C5' => 'Persentase waktu realisasi terhadap jadwal',
     'C6' => 'Tingkat kepuasan klien atau owner, skor 1⁠–⁠3',
     'C7' => 'Kepatuhan K3 dan catatan kecelakaan kerja, skor 1⁠–⁠3',
   ];

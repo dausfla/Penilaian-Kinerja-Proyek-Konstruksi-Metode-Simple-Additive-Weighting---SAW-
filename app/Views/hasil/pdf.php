@@ -313,7 +313,7 @@
         <th style="width: 78px;" class="text-right">RAB (Rp)</th>
         <th style="width: 78px;" class="text-right">Realisasi (Rp)</th>
         <th style="width: 38px;">C2 (%)</th>
-        <th style="width: 36px;">C5 (Hr)</th>
+        <th style="width: 36px;">C5 (%)</th>
         <th style="width: 46px;">Skor Kinerja</th>
         <th style="width: 76px;">Kategori</th>
       </tr>
@@ -337,7 +337,7 @@
           <td class="text-right"><?= number_format($rab, 0, ',', '.') ?></td>
           <td class="text-right"><?= number_format($realisasi, 0, ',', '.') ?></td>
           <td class="text-center"><?= number_format((float)$h['c2'], 1) ?>%</td>
-          <td class="text-center"><?= (int)$h['c5'] ?></td>
+          <td class="text-center"><?= number_format((float)$h['c5'], 1) ?>%</td>
           <td class="text-center fw-bold" style="font-size: 9.5px; color: #0f172a;"><?= number_format((float)$h['vi'], 4) ?></td>
           <td class="text-center">
             <?php if (! $dapatDibandingkan): ?>
@@ -456,8 +456,8 @@
                 <td class="val">: <?= $tglAktual ?> (<?= $statusJadwal ?>)</td>
               </tr>
               <tr>
-                <td class="lbl">Durasi Lapangan</td>
-                <td class="val">: <?= (int)$h['c5'] ?> Hari Kalender</td>
+                <td class="lbl">Waktu Penyelesaian</td>
+                <td class="val">: <?= number_format((float)$h['c5'], 2, ',', '.') ?>% dari durasi rencana</td>
               </tr>
             </table>
           </td>
@@ -503,9 +503,9 @@
                 </tr>
                 <tr>
                   <td class="text-center fw-bold">C5</td>
-                  <td>Durasi Waktu Pelaksanaan</td>
+                  <td>Waktu Penyelesaian Proyek</td>
                   <td class="text-center" style="font-size: 7px; color: #b91c1c;">Cost</td>
-                  <td class="text-right fw-bold"><?= (int)$h['c5'] ?> Hari</td>
+                  <td class="text-right fw-bold"><?= number_format((float)$h['c5'], 2, ',', '.') ?>%</td>
                 </tr>
                 <tr>
                   <td class="text-center fw-bold">C6</td>
@@ -562,7 +562,7 @@
         <div style="margin-top: 3px;">Mengetahui & Menyetujui,</div>
         <div style="font-weight: bold; color: #0f172a;">Direksi / Manajemen Proyek</div>
         <div class="sig-space"></div>
-        <div style="font-weight: bold; text-decoration: underline; color: #0f172a;">Ir. Hendra Gunawan, MT.</div>
+        <div style="font-weight: bold; text-decoration: underline; color: #0f172a;">Aditia Firdaus, S.M., M.M.</div>
         <div style="color: #64748b; font-size: 8px;">Direktur Operasional Proyek</div>
       </td>
     </tr>

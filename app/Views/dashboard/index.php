@@ -458,7 +458,7 @@
               <div class="p-3 bg-light rounded border">
                 <label class="form-label small fw-bold mb-1 text-dark">Tanggal Selesai Proyek <span class="text-danger">*</span></label>
                 <input type="date" name="tanggal_selesai_aktual" id="addTglAktual" class="form-control mono-num" required value="<?= date('Y-m-d', strtotime('+3 months')) ?>">
-                <div class="form-text small" style="font-size:0.75rem;">Tanggal selesai / BAST serah terima (sistem otomatis menghitung durasi waktu C5 dari tanggal mulai).</div>
+                <div class="form-text small" style="font-size:0.75rem;">Tanggal selesai / BAST serah terima (C5 dihitung otomatis: durasi aktual dibagi durasi rencana &times; 100%).</div>
               </div>
             </div>
           </div>
@@ -613,7 +613,7 @@
               <div class="p-3 bg-light rounded border">
                 <label class="form-label small fw-bold mb-1 text-dark">Tanggal Selesai Proyek <span class="text-danger">*</span></label>
                 <input type="date" name="tanggal_selesai_aktual" id="editTglAktual" class="form-control mono-num" required>
-                <div class="form-text small" style="font-size:0.75rem;">Tanggal selesai / BAST serah terima (sistem otomatis menghitung durasi waktu C5 dari tanggal mulai).</div>
+                <div class="form-text small" style="font-size:0.75rem;">Tanggal selesai / BAST serah terima (C5 dihitung otomatis: durasi aktual dibagi durasi rencana &times; 100%).</div>
               </div>
             </div>
           </div>

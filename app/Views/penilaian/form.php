@@ -124,12 +124,12 @@
             <div class="d-flex align-items-center justify-content-between mb-3">
               <h6 class="fw-bold mb-0 text-dark d-flex align-items-center gap-2">
                 <span class="preview-badge-code">C5</span>
-                <span>Jadwal Penyelesaian & Keterlambatan</span>
+                <span>Waktu Penyelesaian Proyek</span>
               </h6>
               <div class="form-check form-switch m-0">
                 <input class="form-check-input" type="checkbox" id="chkOnTime">
                 <label class="form-check-label small fw-bold text-success" for="chkOnTime">
-                  <i class="bi bi-check-circle-fill me-1"></i> Tepat Waktu (0 Hari)
+                  <i class="bi bi-check-circle-fill me-1"></i> Tepat Waktu (100%)
                 </label>
               </div>
             </div>
@@ -137,6 +137,7 @@
               <div class="col-md-6">
                 <label class="form-label small fw-bold text-muted">Tanggal Rencana Selesai (Kontrak)</label>
                 <input type="date" id="refTglRencana" class="form-control bg-white mono-num form-control-sm" readonly value="<?= $penilaian['tanggal_selesai_rencana'] ?>">
+                <input type="hidden" id="refTglMulai" value="<?= esc($penilaian['tanggal_mulai'] ?? '') ?>">
               </div>
               <div class="col-md-6">
                 <label class="form-label small fw-bold">Tanggal Selesai Aktual (Tanggal BAST) <span class="text-danger">*</span></label>
@@ -237,14 +238,14 @@
           <div class="d-flex align-items-center justify-content-between">
             <div>
               <span class="preview-badge-code me-1">C5</span>
-              <span class="small fw-semibold">Keterlambatan</span>
+              <span class="small fw-semibold">Waktu Penyelesaian</span>
             </div>
             <div class="fs-5 fw-bold mono-num text-warning" id="prevC5">
-              <?= $preview['C5'] ?> Hari
+              <?= number_format((float)$preview['C5'], 2, ',', '.') ?>%
             </div>
           </div>
           <div class="text-white-50 small mt-1" style="font-size:0.72rem;" id="prevC5Sub">
-            max(0, tgl aktual - rencana)
+            <?= \App\Services\SawService::keteranganJadwal($penilaian['tanggal_selesai_rencana'] ?? null, $penilaian['tanggal_selesai_aktual'] ?? null) ?>
           </div>
         </div>
       </div>
@@ -277,25 +278,27 @@
     // 3. C3: Dokumentasi Foto Progres Lapangan
     const c3 = parseInt(document.getElementById('inputSkorFoto').value) || 1;
     document.getElementById('prevC3').innerText = 'Skor ' + c3;
-    document.getElementById('prevC3Sub').innerText = `Rubrik Foto Progres: Skor ${c3} / 5`;
+    document.getElementById('prevC3Sub').innerText = `Rubrik Foto Progres: Skor ${c3} / 3`;
 
     // 4. C4: BAST
     const c4 = parseInt(document.getElementById('inputSkorBast').value) || 1;
     document.getElementById('prevC4').innerText = 'Skor ' + c4;
 
-    // 5. C5: Keterlambatan
+    // 5. C5: Waktu Penyelesaian = (durasi aktual / durasi rencana) x 100%
+    const tglMulaiStr   = document.getElementById('refTglMulai').value;
     const tglRencanaStr = document.getElementById('refTglRencana').value;
     const tglAktualStr  = document.getElementById('inputTglAktual').value;
-    let c5 = 0;
-    if (tglRencanaStr && tglAktualStr) {
-      const dtR = new Date(tglRencanaStr);
-      const dtA = new Date(tglAktualStr);
-      const diffTime = dtA - dtR;
-      const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-      c5 = Math.max(0, diffDays);
+    const hari = (a, b) => Math.round((new Date(b) - new Date(a)) / 86400000);
+    let c5 = 100, keterangan = '-';
+    if (tglMulaiStr && tglRencanaStr && tglAktualStr) {
+      const durRencana = hari(tglMulaiStr, tglRencanaStr);
+      const durAktual  = hari(tglMulaiStr, tglAktualStr);
+      if (durRencana > 0 && durAktual >= 0) c5 = Math.max(1, durAktual) / durRencana * 100;
+      const selisih = hari(tglRencanaStr, tglAktualStr);
+      keterangan = selisih > 0 ? `Terlambat ${selisih} hari` : (selisih < 0 ? `Lebih cepat ${-selisih} hari` : 'Tepat waktu');
     }
-    document.getElementById('prevC5').innerText = c5 + ' Hari';
-    document.getElementById('prevC5Sub').innerText = (c5 === 0) ? 'Tepat waktu / lebih awal' : `Terlambat ${c5} hari kalender`;
+    document.getElementById('prevC5').innerText = c5.toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '%';
+    document.getElementById('prevC5Sub').innerText = keterangan;
   }
 
   // Handle On-Time Checkbox toggle

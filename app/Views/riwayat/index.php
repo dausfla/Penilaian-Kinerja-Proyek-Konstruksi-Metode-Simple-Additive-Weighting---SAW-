@@ -79,7 +79,7 @@
                   <td class="text-center mono-num small"><?= number_format((float)$r['c2'], 1) ?>%</td>
                   <td class="text-center mono-num small"><?= $r['c3'] ?></td>
                   <td class="text-center mono-num small"><?= $r['c4'] ?></td>
-                  <td class="text-center mono-num small"><?= $r['c5'] ?> hr</td>
+                  <td class="text-center mono-num small"><?= number_format((float)$r['c5'], 2, ',', '.') ?>%</td>
                   <td class="text-center mono-num fw-bold fs-6 text-dark"><?= number_format((float)$r['vi'], 2) ?></td>
                   <td class="text-center fw-bold">#<?= $r['peringkat'] ?></td>
                   <td class="text-center">

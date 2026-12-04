@@ -31,6 +31,97 @@
 
   $ctaUrl   = $isLoggedIn ? site_url('dashboard') : site_url('login');
   $ctaLabel = $isLoggedIn ? 'Buka dashboard' : 'Masuk ke sistem';
+
+  /*
+   * Ilustrasi hero: kerangka gedung isometrik yang "dibangun" lantai demi lantai.
+   * Digambar sebagai SVG dari koordinat 3D (x, y, z) yang diproyeksikan isometrik.
+   */
+  $gW = 5; $gD = 3; $gN = 8; $gHf = 1.15;          // lebar, kedalaman, jumlah lantai, tinggi lantai
+  $gTop = $gN * $gHf;
+  $gPts = [];
+  $iso = static function (float $x, float $y, float $z): array {
+      $s = 24;
+      return [($x - $y) * 0.866 * $s, ($x + $y) * 0.5 * $s - $z * $s];
+  };
+  $path = static function (array $titik, bool $tutup = false) use ($iso, &$gPts): string {
+      $d = '';
+      foreach ($titik as $i => $t) {
+          [$X, $Y] = $iso($t[0], $t[1], $t[2]);
+          $gPts[] = [$X, $Y];
+          $d .= ($i ? 'L' : 'M') . round($X, 1) . ' ' . round($Y, 1) . ' ';
+      }
+      return trim($d) . ($tutup ? ' Z' : '');
+  };
+  $gEl = [];   // [kelas, d, delay]
+  $tambah = static function (string $kelas, string $d, float $delay) use (&$gEl): void { $gEl[] = [$kelas, $d, $delay]; };
+
+  // Grid lokasi & garis fondasi
+  for ($gx = -2; $gx <= $gW + 2; $gx++) { $tambah('g-grid g-fade', $path([[$gx, -2, 0], [$gx, $gD + 2, 0]]), 0.05); }
+  for ($gy = -2; $gy <= $gD + 2; $gy++) { $tambah('g-grid g-fade', $path([[-2, $gy, 0], [$gW + 2, $gy, 0]]), 0.05); }
+
+  // Tower crane (di belakang gedung, digambar lebih dulu agar tertutup bangunan)
+  $tB = 0.4 + $gN * 0.16 + 0.3;                  // mulai setelah atap
+  $mx = -1.0; $my = -1.8; $mTop = $gTop + 2.6;
+  $tambah('g-crane g-draw', $path([[$mx, $my, 0], [$mx, $my, $mTop]]), $tB);
+  $tambah('g-crane g-draw', $path([[$mx + 0.5, $my, 0], [$mx + 0.5, $my, $mTop]]), $tB);
+  $zig = [];
+  for ($z = 0, $i = 0; $z <= $mTop; $z += 0.8, $i++) { $zig[] = [$mx + ($i % 2 ? 0.5 : 0), $my, $z]; }
+  $tambah('g-crane-tipis g-draw', $path($zig), $tB + 0.2);
+  $tambah('g-crane g-draw', $path([[$mx - 2.4, $my, $mTop], [$gW + 0.8, $my, $mTop]]), $tB + 0.45);
+  $tambah('g-crane g-draw', $path([[$mx - 2.4, $my, $mTop], [$mx + 0.25, $my, $mTop + 1.2], [$gW + 0.8, $my, $mTop]]), $tB + 0.6);
+  $tambah('g-crane-isi g-fade', $path([[$mx - 2.4, $my, $mTop], [$mx - 1.4, $my, $mTop], [$mx - 1.4, $my, $mTop - 0.6], [$mx - 2.4, $my, $mTop - 0.6]], true), $tB + 0.7);
+  $kaitX = $gW - 0.6;
+  $kait = $path([[$kaitX, $my, $mTop], [$kaitX, $my, $gTop + 0.9]]) . ' ' . $path([[$kaitX - 0.2, $my, $gTop + 0.9], [$kaitX + 0.2, $my, $gTop + 0.9], [$kaitX + 0.2, $my, $gTop + 0.6], [$kaitX - 0.2, $my, $gTop + 0.6]], true);
+
+  // Fondasi
+  $tambah('g-tepi g-draw', $path([[0, 0, 0], [$gW, 0, 0], [$gW, $gD, 0], [0, $gD, 0]], true), 0.3);
+
+  // Lantai demi lantai
+  $jendela = [];
+  for ($k = 1; $k <= $gN; $k++) {
+      $z0 = ($k - 1) * $gHf; $z1 = $k * $gHf; $t = 0.4 + ($k - 1) * 0.16;
+      $tambah('g-sisi-kiri g-fade', $path([[0, $gD, $z0], [$gW, $gD, $z0], [$gW, $gD, $z1], [0, $gD, $z1]], true), $t);
+      $tambah('g-sisi-kanan g-fade', $path([[$gW, $gD, $z0], [$gW, 0, $z0], [$gW, 0, $z1], [$gW, $gD, $z1]], true), $t);
+      for ($i = 1; $i < $gW; $i++) { $tambah('g-mulion g-draw', $path([[$i, $gD, $z0], [$i, $gD, $z1]]), $t + 0.05); }
+      for ($j = 1; $j < $gD; $j++) { $tambah('g-mulion g-draw', $path([[$gW, $j, $z0], [$gW, $j, $z1]]), $t + 0.05); }
+      $tambah('g-tepi g-draw', $path([[0, $gD, $z0], [0, $gD, $z1]]), $t);
+      $tambah('g-tepi g-draw', $path([[$gW, $gD, $z0], [$gW, $gD, $z1]]), $t);
+      $tambah('g-tepi g-draw', $path([[$gW, 0, $z0], [$gW, 0, $z1]]), $t);
+      $tambah('g-tepi g-draw', $path([[0, $gD, $z1], [$gW, $gD, $z1], [$gW, 0, $z1]]), $t + 0.1);
+      // beberapa jendela menyala (pola tetap, bukan acak)
+      for ($i = 0; $i < $gW; $i++) {
+          if ((($i * 7) + ($k * 3)) % 5 === 0) {
+              $jendela[] = $path([[$i + 0.22, $gD, $z0 + 0.25], [$i + 0.78, $gD, $z0 + 0.25], [$i + 0.78, $gD, $z1 - 0.25], [$i + 0.22, $gD, $z1 - 0.25]], true);
+          }
+      }
+      for ($j = 0; $j < $gD; $j++) {
+          if ((($j * 5) + ($k * 4)) % 6 === 1) {
+              $jendela[] = $path([[$gW, $j + 0.22, $z0 + 0.25], [$gW, $j + 0.78, $z0 + 0.25], [$gW, $j + 0.78, $z1 - 0.25], [$gW, $j + 0.22, $z1 - 0.25]], true);
+          }
+      }
+  }
+
+  // Atap
+  $tAtap = 0.4 + $gN * 0.16;
+  $tambah('g-atap g-fade', $path([[0, 0, $gTop], [$gW, 0, $gTop], [$gW, $gD, $gTop], [0, $gD, $gTop]], true), $tAtap);
+  $tambah('g-tepi g-draw', $path([[0, $gD, $gTop], [0, 0, $gTop], [$gW, 0, $gTop]]), $tAtap);
+  $tambah('g-mulion g-draw', $path([[1, 0.6, $gTop], [2.4, 0.6, $gTop], [2.4, 1.6, $gTop], [1, 1.6, $gTop]], true), $tAtap + 0.15);
+
+  // Jendela menyala
+  $tJendela = $tB + 0.9;
+  foreach ($jendela as $n => $d) { $tambah('g-jendela g-fade', $d, $tJendela + ($n % 6) * 0.12); }
+
+  // Garis ukur tinggi
+  $tUkur = $tJendela + 0.5;
+  $ux = $gW + 1.3;
+  $tambah('g-ukur g-draw', $path([[$ux, 0, 0], [$ux, 0, $gTop]]), $tUkur);
+  $tambah('g-ukur g-draw', $path([[$ux - 0.3, 0, 0], [$ux + 0.3, 0, 0]]), $tUkur);
+  $tambah('g-ukur g-draw', $path([[$ux - 0.3, 0, $gTop], [$ux + 0.3, 0, $gTop]]), $tUkur);
+  [$lblX, $lblY] = $iso($ux + 0.5, 0, $gTop / 2);
+
+  $gMinX = min(array_column($gPts, 0)) - 16; $gMaxX = max(array_column($gPts, 0)) + 70;
+  $gMinY = min(array_column($gPts, 1)) - 16; $gMaxY = max(array_column($gPts, 1)) + 16;
+  $gViewBox = round($gMinX) . ' ' . round($gMinY) . ' ' . round($gMaxX - $gMinX) . ' ' . round($gMaxY - $gMinY);
 ?>
 <!DOCTYPE html>
 <html lang="id">
@@ -243,7 +334,7 @@
     }
     .hero h1 {
       color: #ffffff;
-      font-size: clamp(2.3rem, 6vw, 4.4rem);
+      font-size: clamp(2.3rem, 5.4vw, 4rem);
       font-weight: 800;
       line-height: 1.06;
       letter-spacing: -0.035em;
@@ -319,8 +410,40 @@
       white-space: nowrap;
       will-change: transform;
     }
-    .hero-teks { max-width: 860px; }
-    .hero-teks .hero-lead { max-width: 58ch; }
+    .hero-teks .hero-lead { max-width: 54ch; }
+
+    /* Kerangka gedung isometrik */
+    .gedung-wrap { perspective: 1100px; }
+    .gedung {
+      display: block;
+      width: 100%;
+      height: auto;
+      max-height: 680px;
+      overflow: visible;
+      transform-style: preserve-3d;
+      will-change: transform;
+    }
+    .gedung path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+    .g-grid { stroke: rgba(255, 255, 255, 0.07); stroke-width: 1; }
+    .g-tepi { stroke: var(--gold-light); stroke-width: 1.4; }
+    .g-mulion { stroke: rgba(233, 187, 92, 0.32); stroke-width: 1; }
+    .gedung .g-sisi-kiri { fill: #16283f; }
+    .gedung .g-sisi-kanan { fill: #0f1e33; }
+    .gedung .g-atap { fill: #1c3150; }
+    .g-crane { stroke: rgba(196, 207, 222, 0.6); stroke-width: 1.2; }
+    .g-crane-tipis { stroke: rgba(196, 207, 222, 0.4); stroke-width: 0.9; }
+    .gedung .g-crane-isi { fill: rgba(196, 207, 222, 0.25); }
+    .gedung .g-jendela { fill: rgba(233, 187, 92, 0.5); }
+    .g-ukur { stroke: rgba(233, 187, 92, 0.6); stroke-width: 1; }
+    .g-label { font-family: var(--mono); font-size: 11px; font-weight: 600; letter-spacing: 0.08em; fill: var(--gold-light); }
+    .g-kait { animation-name: muncul, ayun !important; animation-duration: 0.8s, 4s !important; animation-iteration-count: 1, infinite !important; animation-timing-function: ease, ease-in-out !important; }
+
+    .js .g-draw { stroke-dasharray: 1; stroke-dashoffset: 1; animation: gambar 0.9s var(--ease) forwards; animation-delay: var(--d, 0s); }
+    .js .g-fade { opacity: 0; animation: muncul 0.8s ease forwards; animation-delay: var(--d, 0s); }
+    .js .g-kait { animation-delay: var(--d, 0s), calc(var(--d, 0s) + 0.8s); }
+    @keyframes gambar { to { stroke-dashoffset: 0; } }
+    @keyframes muncul { to { opacity: 1; } }
+    @keyframes ayun { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(4px); } }
 
     /* ================= Angka kunci ================= */
     .fakta { border-bottom: 1px solid var(--line); }
@@ -594,7 +717,7 @@
 
     @media (prefers-reduced-motion: reduce) {
       html { scroll-behavior: auto; }
-      *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; transition-delay: 0s !important; }
+      *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; animation-delay: 0s !important; transition-duration: 0.01ms !important; transition-delay: 0s !important; }
       .js [data-reveal], .js .hero [data-hero] { opacity: 1; transform: none; }
     }
   </style>
@@ -643,7 +766,8 @@
         <span class="bidik-h"></span><span class="bidik-v"></span><span class="bidik-titik"></span><span class="bidik-label">X 000 · Y 000</span>
       </div>
       <div class="container">
-        <div class="hero-teks">
+        <div class="row align-items-center g-4">
+        <div class="col-lg-7 hero-teks">
             <span class="label-mono" data-hero style="--d: 0.05s;">Penilaian kinerja proyek</span>
             <h1 data-hero style="--d: 0.15s;">Satu standar untuk menilai <em>setiap proyek.</em></h1>
             <p class="hero-lead" data-hero style="--d: 0.28s;">
@@ -659,6 +783,21 @@
               <span><i class="bi bi-check2" aria-hidden="true"></i>Perhitungan dapat ditelusuri</span>
               <span><i class="bi bi-check2" aria-hidden="true"></i>Laporan PDF siap rapat</span>
             </div>
+        </div>
+
+        <div class="col-lg-5 d-none d-lg-block">
+          <div class="gedung-wrap" aria-hidden="true">
+            <svg class="gedung" id="gedung" viewBox="<?= $gViewBox ?>" xmlns="http://www.w3.org/2000/svg" focusable="false">
+              <?php foreach ($gEl as [$kelas, $d, $delay]): ?>
+                <path class="<?= $kelas ?>" d="<?= $d ?>" pathLength="1" style="--d: <?= round($delay, 2) ?>s;"></path>
+              <?php endforeach; ?>
+              <g class="g-kait g-fade" style="--d: <?= round($tB + 0.75, 2) ?>s;">
+                <path class="g-crane-tipis" d="<?= $kait ?>"></path>
+              </g>
+              <text class="g-label g-fade" x="<?= round($lblX, 1) ?>" y="<?= round($lblY, 1) ?>" style="--d: <?= round($tUkur + 0.3, 2) ?>s;"><?= $gN ?> LANTAI</text>
+            </svg>
+          </div>
+        </div>
         </div>
       </div>
     </section>
@@ -1008,6 +1147,7 @@
         if (!hero || reduceMotion) return;
         var h = hero.querySelector('.bidik-h'), v = hero.querySelector('.bidik-v');
         var titik = hero.querySelector('.bidik-titik'), label = hero.querySelector('.bidik-label');
+        var gedung = document.getElementById('gedung');
         var finePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
         var tx = hero.clientWidth * 0.72, ty = hero.clientHeight * 0.42, cx = tx, cy = ty;
         var berjalan = false, terlihat = true, mulaiDrift = performance.now();
@@ -1015,6 +1155,11 @@
         function gambar() {
           hero.style.setProperty('--mx', cx + 'px');
           hero.style.setProperty('--my', cy + 'px');
+          if (gedung) {
+            // Gedung sedikit miring mengikuti posisi kursor (efek 3D ringan)
+            var nx = cx / hero.clientWidth - 0.5, ny = cy / hero.clientHeight - 0.5;
+            gedung.style.transform = 'rotateX(' + (-ny * 10).toFixed(2) + 'deg) rotateY(' + (nx * 16).toFixed(2) + 'deg)';
+          }
           if (finePointer) {
             h.style.transform = 'translateY(' + cy + 'px)';
             v.style.transform = 'translateX(' + cx + 'px)';

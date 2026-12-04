@@ -233,64 +233,113 @@
 
     /* ================= Navbar ================= */
     .nav-s {
-      position: sticky;
+      position: fixed;
       top: 0;
+      left: 0;
+      right: 0;
       z-index: 1030;
-      background: rgba(255, 255, 255, 0.96);
-      border-bottom: 1px solid transparent;
-      transition: box-shadow 0.3s ease, border-color 0.3s ease, padding 0.3s var(--ease);
-      padding: 0.55rem 0;
-    }
-    @supports (backdrop-filter: blur(8px)) {
-      .nav-s { background: rgba(255, 255, 255, 0.88); backdrop-filter: saturate(1.4) blur(10px); }
-    }
-    .nav-s.is-scrolled { border-color: var(--line); box-shadow: 0 6px 24px -18px rgba(15, 27, 45, 0.45); padding: 0.2rem 0; }
-    .merek { display: flex; align-items: center; gap: 0.75rem; text-decoration: none; }
-    .merek img { height: 42px; width: 42px; object-fit: contain; transition: height 0.3s var(--ease), width 0.3s var(--ease); }
-    .nav-s.is-scrolled .merek img { height: 36px; width: 36px; }
-    .merek-nama { display: block; color: var(--ink); font-weight: 800; font-size: 1.1rem; line-height: 1.05; letter-spacing: -0.01em; }
-    .merek-org { display: block; color: var(--muted); font-size: 0.74rem; font-weight: 600; line-height: 1.3; }
-    .nav-s .nav-link {
-      color: var(--muted);
-      font-weight: 600;
-      font-size: 0.92rem;
-      padding: 0.6rem 0.95rem !important;
-      position: relative;
-      transition: color 0.2s ease;
-    }
-    .nav-s .nav-link::after {
-      content: "";
-      position: absolute;
-      left: 0.95rem;
-      right: 0.95rem;
-      bottom: 0.25rem;
-      height: 2px;
-      background: var(--gold);
-      transform: scaleX(0);
-      transform-origin: left;
-      transition: transform 0.35s var(--ease);
-    }
-    .nav-s .nav-link:hover, .nav-s .nav-link.active { color: var(--ink); }
-    .nav-s .nav-link.active::after, .nav-s .nav-link:hover::after { transform: scaleX(1); }
-    .nav-cta { padding: 0.6rem 1.05rem; font-size: 0.88rem; }
-    .nav-toggle {
-      border: 1.5px solid var(--line);
-      border-radius: 6px;
-      padding: 0.4rem 0.6rem;
+      padding: 0.9rem 0;
       background: transparent;
-      color: var(--ink);
-      font-size: 1.2rem;
+      border-bottom: 1px solid transparent;
+      transition: background-color 0.35s ease, padding 0.35s var(--ease), border-color 0.35s ease, box-shadow 0.35s ease;
+    }
+    .nav-s.is-scrolled {
+      padding: 0.45rem 0;
+      background: rgba(12, 22, 37, 0.92);
+      border-color: rgba(255, 255, 255, 0.07);
+      box-shadow: 0 12px 30px -20px rgba(0, 0, 0, 0.8);
+    }
+    @supports (backdrop-filter: blur(10px)) {
+      .nav-s.is-scrolled { background: rgba(12, 22, 37, 0.78); backdrop-filter: saturate(1.3) blur(14px); -webkit-backdrop-filter: saturate(1.3) blur(14px); }
+    }
+    /* garis progres baca */
+    .nav-progress {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: -1px;
+      height: 2px;
+      background: linear-gradient(90deg, var(--gold), var(--gold-light));
+      transform-origin: left;
+      transform: scaleX(var(--p, 0));
+      opacity: 0;
+      transition: opacity 0.3s ease;
+    }
+    .nav-s.is-scrolled .nav-progress { opacity: 1; }
+
+    .merek { display: flex; align-items: center; gap: 0.85rem; text-decoration: none; }
+    .merek img { height: 40px; width: 40px; object-fit: contain; transition: height 0.35s var(--ease), width 0.35s var(--ease); }
+    .nav-s.is-scrolled .merek img { height: 34px; width: 34px; }
+    .merek-pemisah { width: 1px; height: 30px; background: rgba(255, 255, 255, 0.16); }
+    .merek-nama { display: block; color: #ffffff; font-weight: 800; font-size: 1.12rem; line-height: 1.05; letter-spacing: 0.01em; }
+    .merek-org { display: block; font-family: var(--mono); color: var(--gold-light); font-size: 0.64rem; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; line-height: 1.5; margin-top: 0.15rem; }
+
+    /* menu dengan indikator geser */
+    .menu-pil {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 0.15rem;
+      padding: 0.3rem;
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.03);
+    }
+    .menu-pil .nav-link {
+      position: relative;
+      z-index: 1;
+      color: #aeb9c9;
+      font-weight: 600;
+      font-size: 0.9rem;
+      padding: 0.5rem 1.05rem !important;
+      border-radius: 999px;
+      transition: color 0.25s ease;
+    }
+    .menu-pil .nav-link:hover, .menu-pil .nav-link.active, .menu-pil .nav-link.is-target { color: #ffffff; }
+    .menu-indikator {
+      position: absolute;
+      top: 0.3rem;
+      bottom: 0.3rem;
+      left: 0;
+      width: 0;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      box-shadow: inset 0 -2px 0 var(--gold-light);
+      opacity: 0;
+      transition: transform 0.45s var(--ease), width 0.45s var(--ease), opacity 0.25s ease;
+      pointer-events: none;
+    }
+    .menu-indikator.is-on { opacity: 1; }
+
+    .nav-cta {
+      padding: 0.62rem 1.15rem;
+      font-size: 0.88rem;
+      border-radius: 999px;
+    }
+    .nav-toggle {
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 999px;
+      padding: 0.45rem 0.7rem;
+      background: transparent;
+      color: #ffffff;
+      font-size: 1.15rem;
       line-height: 1;
     }
+    .nav-toggle:focus { box-shadow: none; }
+
     @media (max-width: 991.98px) {
-      .nav-s .navbar-collapse { border-top: 1px solid var(--line); margin-top: 0.6rem; }
-      .nav-s .nav-link { padding: 0.8rem 0.15rem !important; border-bottom: 1px solid var(--line); }
-      .nav-s .nav-link::after { display: none; }
-      .nav-s .nav-link.active { color: var(--gold-text); }
+      .nav-s.is-open { background: rgba(12, 22, 37, 0.98); }
+      .nav-s .navbar-collapse { margin-top: 0.8rem; }
+      .menu-pil { flex-direction: column; align-items: stretch; border-radius: 12px; padding: 0.4rem; gap: 0; }
+      .menu-pil .nav-link { border-radius: 8px; padding: 0.8rem 0.9rem !important; }
+      .menu-pil .nav-link.active { background: rgba(255, 255, 255, 0.07); box-shadow: inset 3px 0 0 var(--gold-light); }
+      .menu-indikator { display: none; }
     }
     @media (max-width: 575.98px) {
-      .merek-org { display: none; }
-      .merek img { height: 36px; width: 36px; }
+      .merek-pemisah, .merek-org { display: none; }
+      .merek img { height: 34px; width: 34px; }
+      .nav-cta span { display: none; }
+      .nav-cta { padding: 0.6rem 0.8rem; }
     }
 
     /* ================= Hero ================= */
@@ -299,7 +348,7 @@
       overflow: hidden;
       background: var(--ink);
       color: #dfe5ee;
-      padding: clamp(4.5rem, 10vw, 8rem) 0 clamp(4.5rem, 10vw, 7.5rem);
+      padding: calc(var(--nav-h) + clamp(3rem, 8vw, 6rem)) 0 clamp(4.5rem, 10vw, 7.5rem);
       isolation: isolate;
       --mx: 72%;
       --my: 42%;
@@ -728,17 +777,18 @@
   <nav class="navbar navbar-expand-lg nav-s" id="navUtama" aria-label="Menu utama">
     <div class="container">
       <a href="<?= site_url('/') ?>" class="merek me-lg-4">
-        <img src="<?= base_url('images/logo-rbs-thumb.png') ?>" alt="Logo PT Rancang Bangun Sedaya" width="42" height="42">
+        <img src="<?= base_url('images/logo-rbs-thumb.png') ?>" alt="Logo PT Rancang Bangun Sedaya" width="40" height="40">
+        <span class="merek-pemisah" aria-hidden="true"></span>
         <span>
           <span class="merek-nama">SIPEKO</span>
-          <span class="merek-org">PT Rancang Bangun Sedaya</span>
+          <span class="merek-org">Rancang Bangun Sedaya</span>
         </span>
       </a>
 
       <div class="order-1 order-lg-2 ms-auto me-2 me-lg-0 ms-lg-3">
-        <a href="<?= $ctaUrl ?>" class="btn-s btn-ink nav-cta">
-          <i class="bi <?= $isLoggedIn ? 'bi-grid-1x2' : 'bi-box-arrow-in-right' ?>" aria-hidden="true"></i>
+        <a href="<?= $ctaUrl ?>" class="btn-s btn-gold nav-cta" aria-label="<?= $isLoggedIn ? 'Buka dashboard' : 'Masuk ke sistem' ?>">
           <span><?= $isLoggedIn ? 'Dashboard' : 'Masuk' ?></span>
+          <i class="bi bi-arrow-right" aria-hidden="true"></i>
         </a>
       </div>
 
@@ -746,8 +796,9 @@
         <i class="bi bi-list" aria-hidden="true"></i>
       </button>
 
-      <div class="collapse navbar-collapse order-3 order-lg-1" id="menuUtama">
-        <ul class="navbar-nav me-auto">
+      <div class="collapse navbar-collapse order-3 order-lg-1 justify-content-lg-center" id="menuUtama">
+        <ul class="navbar-nav menu-pil" id="menuPil">
+          <li class="menu-indikator" id="menuIndikator" aria-hidden="true" role="presentation"></li>
           <li class="nav-item"><a class="nav-link" href="#manfaat">Manfaat</a></li>
           <li class="nav-item"><a class="nav-link" href="#kriteria">Kriteria</a></li>
           <li class="nav-item"><a class="nav-link" href="#skor">Membaca skor</a></li>
@@ -755,6 +806,7 @@
         </ul>
       </div>
     </div>
+    <span class="nav-progress" id="navProgress" aria-hidden="true"></span>
   </nav>
 
   <main>
@@ -1093,9 +1145,36 @@
 
       // Navbar mengecil saat halaman digulir
       var nav = document.getElementById('navUtama');
-      function onScroll() { nav.classList.toggle('is-scrolled', window.scrollY > 12); }
+      var progres = document.getElementById('navProgress');
+      function onScroll() {
+        nav.classList.toggle('is-scrolled', window.scrollY > 12);
+        var maks = document.documentElement.scrollHeight - window.innerHeight;
+        progres.style.setProperty('--p', maks > 0 ? Math.min(window.scrollY / maks, 1).toFixed(4) : 0);
+      }
       onScroll();
       window.addEventListener('scroll', onScroll, { passive: true });
+
+      // Indikator menu: meluncur ke menu yang disorot, kembali ke bagian yang sedang dibaca
+      var pil = document.getElementById('menuPil'), indikator = document.getElementById('menuIndikator');
+      function geserIndikator(link) {
+        if (!link || window.innerWidth < 992) { indikator.classList.remove('is-on'); return; }
+        indikator.style.width = link.offsetWidth + 'px';
+        indikator.style.transform = 'translateX(' + link.offsetLeft + 'px)';
+        indikator.classList.add('is-on');
+      }
+      function linkAktif() { return pil.querySelector('.nav-link.active'); }
+      pil.querySelectorAll('.nav-link').forEach(function (a) {
+        a.addEventListener('mouseenter', function () { geserIndikator(a); });
+      });
+      pil.addEventListener('mouseleave', function () { geserIndikator(linkAktif()); });
+      window.addEventListener('activate.bs.scrollspy', function () { geserIndikator(linkAktif()); });
+      window.addEventListener('resize', function () { geserIndikator(linkAktif()); });
+      window.addEventListener('scroll', function () { if (window.scrollY < 40) geserIndikator(null); }, { passive: true });
+
+      // Latar navbar solid saat menu HP dibuka
+      var menuEl = document.getElementById('menuUtama');
+      menuEl.addEventListener('show.bs.collapse', function () { nav.classList.add('is-open'); });
+      menuEl.addEventListener('hidden.bs.collapse', function () { nav.classList.remove('is-open'); });
 
       // Tutup menu di HP setelah tautan dipilih
       document.querySelectorAll('#menuUtama .nav-link').forEach(function (link) {

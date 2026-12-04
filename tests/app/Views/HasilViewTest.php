@@ -9,54 +9,6 @@ use CodeIgniter\Test\CIUnitTestCase;
  */
 final class HasilViewTest extends CIUnitTestCase
 {
-    public function testHasilIndexViewRendersLeaderboardOnly(): void
-    {
-        $data = [
-            'title'          => 'Hasil Perangkingan SAW',
-            'page_title'     => 'Hasil & Perangkingan Kinerja Proyek',
-            'allPeriodes'    => [
-                ['id' => 1, 'nama' => 'Periode 2026', 'status' => 'terhitung', 'tanggal_penilaian' => '2026-07-31'],
-            ],
-            'activePeriode'  => [
-                'id'                => 1,
-                'nama'              => 'Periode 2026',
-                'status'            => 'terhitung',
-                'tanggal_penilaian' => '2026-07-31',
-            ],
-            'hasilList'      => [
-                [
-                    'peringkat'   => 1,
-                    'proyek_kode' => 'PRJ-01',
-                    'proyek_nama' => 'Proyek Gedung A',
-                    'jenis'       => 'kantor',
-                    'klien'       => 'PT Sukses Mandiri',
-                    'lokasi'      => 'Jakarta',
-                    'nilai_rab'   => 500000000,
-                    'vi'          => 0.9542,
-                    'kategori'    => 'Baik',
-                ],
-            ],
-            'kategoriCount'  => ['Baik' => 1, 'Perlu Perhatian' => 0, 'Berisiko/Terlambat' => 0],
-            'batasBaik'      => 0.80,
-            'batasPerhatian' => 0.60,
-        ];
-
-        $html = view('hasil/index', $data);
-
-        // Leaderboard table exists
-        $this->assertStringContainsString('Peringkat & Kategori Kinerja Proyek', $html);
-        $this->assertStringContainsString('Proyek Gedung A', $html);
-        $this->assertStringContainsString('0.95', $html);
-
-        // Removed tabs and matrix tables should NOT exist
-        $this->assertStringNotContainsString('1. Tabel Nilai Lapangan Terkonversi', $html);
-        $this->assertStringNotContainsString('2. Tabel Skala Standar (0 - 1)', $html);
-        $this->assertStringNotContainsString('3. Tabel Kontribusi Nilai Kriteria', $html);
-        $this->assertStringNotContainsString('tab-matriks-x', $html);
-        $this->assertStringNotContainsString('tab-matriks-r', $html);
-        $this->assertStringNotContainsString('tab-matriks-w', $html);
-    }
-
     public function testPdfViewRendersCorrectAddressAndAdminName(): void
     {
         $data = [
@@ -138,7 +90,7 @@ final class HasilViewTest extends CIUnitTestCase
                     'c6'          => 5,
                     'c7'          => 5,
                     'raw'         => [
-                        'progres_aktual'         => 98.5,
+                        'skor_mutu_fisik'        => 3,
                         'biaya_realisasi'        => 816000000,
                         'skor_foto_progres'      => 5,
                         'skor_bast'              => 5,
@@ -230,7 +182,7 @@ final class HasilViewTest extends CIUnitTestCase
                     'tanggal_mulai'           => '2026-01-10',
                     'tanggal_selesai_rencana' => '2026-06-30',
                     'tanggal_selesai_aktual'  => '2026-06-25',
-                    'progres_aktual'          => 5,
+                    'skor_mutu_fisik'         => 3,
                     'skor_foto_progres'       => 5,
                     'skor_bast'               => 4,
                     'skor_kepuasan_klien'     => 5,

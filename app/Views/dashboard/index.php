@@ -256,13 +256,14 @@
                         'lokasi'                 => $h['lokasi'],
                         'nilai_rab'              => (float)$h['nilai_rab'],
                         'tanggal_mulai'          => $h['tanggal_mulai'] ?? ($h['raw']['tanggal_mulai'] ?? date('Y-m-d')),
-                        'progres_aktual'         => (float)($h['raw']['progres_aktual'] ?? $h['c1']),
+                        'tanggal_selesai_rencana'=> $h['tanggal_selesai_rencana'] ?? ($h['raw']['tanggal_selesai_rencana'] ?? ''),
+                        'skor_mutu_fisik'        => (int)($h['skor_mutu_fisik'] ?? $h['raw']['skor_mutu_fisik'] ?? $h['c1']),
                         'biaya_realisasi'        => (float)($h['raw']['biaya_realisasi'] ?? ($h['nilai_rab'] * $h['c2'] / 100)),
                         'skor_foto_progres'      => (int)($h['raw']['skor_foto_progres'] ?? $h['c3']),
                         'skor_bast'              => (int)($h['raw']['skor_bast'] ?? $h['c4']),
-                        'skor_kepuasan_klien'    => (int)($h['raw']['skor_kepuasan_klien'] ?? $h['c6'] ?? 5),
-                        'skor_k3'                => (int)($h['raw']['skor_k3'] ?? $h['c7'] ?? 5),
-                        'tanggal_selesai_aktual' => $h['raw']['tanggal_selesai_aktual'] ?? $h['tanggal_selesai_rencana'],
+                        'skor_kepuasan_klien'    => (int)($h['raw']['skor_kepuasan_klien'] ?? $h['c6'] ?? 3),
+                        'skor_k3'                => (int)($h['raw']['skor_k3'] ?? $h['c7'] ?? 3),
+                        'tanggal_selesai_aktual' => $h['tanggal_selesai_aktual'] ?? ($h['raw']['tanggal_selesai_aktual'] ?? ''),
                       ], JSON_HEX_APOS | JSON_HEX_QUOT) ?>)'>
                       <i class="bi bi-pencil-square me-1"></i> Edit
                     </button>
@@ -382,6 +383,11 @@
               <input type="date" name="tanggal_mulai" id="addTglMulai" class="form-control mono-num" required value="<?= date('Y-m-d') ?>">
               <div class="form-text small" style="font-size:0.75rem;">Tanggal awal pelaksanaan konstruksi fisik.</div>
             </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-bold">Tanggal Rencana Selesai <span class="text-danger">*</span></label>
+              <input type="date" name="tanggal_selesai_rencana" id="addTglRencana" class="form-control mono-num" required value="<?= date('Y-m-d', strtotime('+3 months')) ?>">
+              <div class="form-text small" style="font-size:0.75rem;">Batas waktu penyelesaian sesuai kontrak / jadwal.</div>
+            </div>
           </div>
         </div>
 
@@ -395,7 +401,7 @@
             <!-- C1: Mutu & Kualitas Hasil Fisik -->
             <div class="col-md-6">
               <label class="form-label small fw-bold">C1: Mutu & Kualitas Hasil Fisik <span class="text-danger">*</span></label>
-              <select name="progres_aktual" class="form-select" required>
+              <select name="skor_mutu_fisik" class="form-select" required>
                 <option value="3" selected>Skor 3 - Baik / Presisi (Finishing rapi, struktur kokoh, bebas cacat)</option>
                 <option value="2">Skor 2 - Cukup (Kualitas standar wajar, cacat minor)</option>
                 <option value="1">Skor 1 - Kurang (Kasar, banyak cacat fisik)</option>
@@ -453,12 +459,12 @@
               </select>
             </div>
 
-            <!-- Tanggal Selesai Proyek (C5: Durasi Waktu) -->
+            <!-- C5: Waktu Penyelesaian Proyek -->
             <div class="col-12">
               <div class="p-3 bg-light rounded border">
-                <label class="form-label small fw-bold mb-1 text-dark">Tanggal Selesai Proyek <span class="text-danger">*</span></label>
+                <label class="form-label small fw-bold mb-1 text-dark">C5: Tanggal Selesai Aktual <span class="text-danger">*</span></label>
                 <input type="date" name="tanggal_selesai_aktual" id="addTglAktual" class="form-control mono-num" required value="<?= date('Y-m-d', strtotime('+3 months')) ?>">
-                <div class="form-text small" style="font-size:0.75rem;">Tanggal selesai / BAST serah terima (C5 dihitung otomatis: durasi aktual dibagi durasi rencana &times; 100%).</div>
+                <div class="form-text small" style="font-size:0.75rem;">Tanggal selesai / BAST serah terima. C5 dihitung otomatis: (durasi aktual &divide; durasi rencana) &times; 100%; 100% berarti tepat waktu.</div>
               </div>
             </div>
           </div>
@@ -538,6 +544,11 @@
               <label class="form-label small fw-bold">Tanggal Mulai Proyek <span class="text-danger">*</span></label>
               <input type="date" name="tanggal_mulai" id="editTglMulai" class="form-control mono-num" required>
             </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-bold">Tanggal Rencana Selesai <span class="text-danger">*</span></label>
+              <input type="date" name="tanggal_selesai_rencana" id="editTglRencana" class="form-control mono-num" required>
+              <div class="form-text small" style="font-size:0.75rem;">Batas waktu penyelesaian sesuai kontrak / jadwal.</div>
+            </div>
           </div>
         </div>
 
@@ -551,7 +562,7 @@
             <!-- C1: Mutu & Kualitas Hasil Fisik -->
             <div class="col-md-6">
               <label class="form-label small fw-bold">C1: Mutu & Kualitas Hasil Fisik <span class="text-danger">*</span></label>
-              <select name="progres_aktual" id="editProgresAktual" class="form-select" required>
+              <select name="skor_mutu_fisik" id="editSkorMutu" class="form-select" required>
                 <option value="3">Skor 3 - Baik / Presisi (Finishing rapi, struktur kokoh, bebas cacat)</option>
                 <option value="2">Skor 2 - Cukup (Kualitas standar wajar, cacat minor)</option>
                 <option value="1">Skor 1 - Kurang (Kasar, banyak cacat fisik)</option>
@@ -608,12 +619,12 @@
               </select>
             </div>
 
-            <!-- Tanggal Selesai Proyek (C5: Durasi Waktu) -->
+            <!-- C5: Waktu Penyelesaian Proyek -->
             <div class="col-12">
               <div class="p-3 bg-light rounded border">
-                <label class="form-label small fw-bold mb-1 text-dark">Tanggal Selesai Proyek <span class="text-danger">*</span></label>
+                <label class="form-label small fw-bold mb-1 text-dark">C5: Tanggal Selesai Aktual <span class="text-danger">*</span></label>
                 <input type="date" name="tanggal_selesai_aktual" id="editTglAktual" class="form-control mono-num" required>
-                <div class="form-text small" style="font-size:0.75rem;">Tanggal selesai / BAST serah terima (C5 dihitung otomatis: durasi aktual dibagi durasi rencana &times; 100%).</div>
+                <div class="form-text small" style="font-size:0.75rem;">Tanggal selesai / BAST serah terima. C5 dihitung otomatis: (durasi aktual &divide; durasi rencana) &times; 100%; 100% berarti tepat waktu.</div>
               </div>
             </div>
           </div>
@@ -640,6 +651,7 @@ function bukaModalEdit(data) {
   document.getElementById('editLokasi').value = data.lokasi || '';
   document.getElementById('editNilaiRab').value = data.nilai_rab || '';
   document.getElementById('editTglMulai').value = data.tanggal_mulai || '';
+  document.getElementById('editTglRencana').value = data.tanggal_selesai_rencana || '';
   
   function clampSkor3(val) {
     let num = parseInt(val) || 3;
@@ -648,10 +660,7 @@ function bukaModalEdit(data) {
     return num;
   }
 
-  let valC1 = parseInt(data.progres_aktual) || 3;
-  if (valC1 > 3) valC1 = 3;
-  if (valC1 < 1) valC1 = 1;
-  document.getElementById('editProgresAktual').value = valC1;
+  document.getElementById('editSkorMutu').value = clampSkor3(data.skor_mutu_fisik);
   
   document.getElementById('editBiayaRealisasi').value = data.biaya_realisasi || '';
   document.getElementById('editSkorFoto').value = clampSkor3(data.skor_foto_progres);

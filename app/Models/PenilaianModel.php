@@ -13,8 +13,7 @@ class PenilaianModel extends Model
     protected $allowedFields    = [
         'periode_id',
         'proyek_id',
-        'progres_rencana',
-        'progres_aktual',
+        'skor_mutu_fisik',
         'biaya_realisasi',
         'skor_foto_progres',
         'skor_bast',

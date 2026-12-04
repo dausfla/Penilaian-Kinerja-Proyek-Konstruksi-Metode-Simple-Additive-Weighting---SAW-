@@ -23,7 +23,7 @@ class SawService
     public function calculateCriteriaValues(array $rawItem): array
     {
         // C1: Mutu & Kualitas Hasil Fisik (Benefit) = Skor 1 s.d. 3
-        $c1 = (float)($rawItem['progres_aktual'] ?? 3);
+        $c1 = (float)($rawItem['skor_mutu_fisik'] ?? 3);
 
         // C2: Biaya terhadap RAB (Cost) = (biaya_realisasi / nilai_rab) * 100
         $nilaiRab       = (float)($rawItem['nilai_rab'] ?? 1);
@@ -60,27 +60,6 @@ class SawService
             'C6' => round($c6, 4),
             'C7' => round($c7, 4),
         ];
-    }
-
-    /**
-     * Aturan skor C3 (Kelengkapan Dokumen Kontrak Konstruksi: SPK/SP dan Kontrak/PKS):
-     * Lengkap = 2, Sebagian = 1, Tidak ada = 0
-     * Total poin: 0 - 4
-     * Skor = 1 + Total Poin (Skala 1 s.d. 5)
-     */
-    public function calculateC3Score(string $sp, string $pks, ?string $ppjb = null): int
-    {
-        $points = [
-            'Lengkap'   => 2,
-            'Sebagian'  => 1,
-            'Tidak ada' => 0,
-        ];
-
-        $pSp  = $points[$sp] ?? 0;
-        $pPks = $points[$pks] ?? 0;
-
-        $total = $pSp + $pPks;
-        return (int)(1 + $total);
     }
 
     /**
@@ -152,55 +131,6 @@ class SawService
         }
 
         return 'Tepat waktu';
-    }
-
-    /**
-     * Hitung durasi penyelesaian proyek (hari) dari tanggal mulai ke tanggal selesai.
-     */
-    public function calculateC5Duration(string $tglMulai, string $tglSelesai): int
-    {
-        if (empty($tglMulai) || empty($tglSelesai)) {
-            return 1;
-        }
-
-        try {
-            $dtMulai   = new DateTime($tglMulai);
-            $dtSelesai = new DateTime($tglSelesai);
-
-            if ($dtSelesai < $dtMulai) {
-                return 1;
-            }
-
-            $diff = $dtMulai->diff($dtSelesai);
-            return max(1, (int)$diff->days);
-        } catch (\Throwable $e) {
-            return 1;
-        }
-    }
-
-    /**
-     * Aturan C5: Keterlambatan
-     * max(0, aktual - rencana) dalam hari
-     */
-    public function calculateC5Delay(string $tglRencana, string $tglAktual): int
-    {
-        if (empty($tglRencana) || empty($tglAktual)) {
-            return 0;
-        }
-
-        try {
-            $dtRencana = new DateTime($tglRencana);
-            $dtAktual  = new DateTime($tglAktual);
-
-            if ($dtAktual <= $dtRencana) {
-                return 0;
-            }
-
-            $diff = $dtRencana->diff($dtAktual);
-            return (int)$diff->days;
-        } catch (\Throwable $e) {
-            return 0;
-        }
     }
 
     /**

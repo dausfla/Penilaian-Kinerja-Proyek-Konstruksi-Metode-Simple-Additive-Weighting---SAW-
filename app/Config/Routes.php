@@ -34,9 +34,13 @@ $routes->group('', ['filter' => 'auth'], static function ($routes) {
     $routes->get('dashboard/rincian/(:num)', 'DashboardController::rincian/$1');
 
     $routes->get('pengaturan', 'KriteriaController::index');
+    // Alamat modul versi awal (Proyek, Periode, Penilaian) dialihkan ke dashboard,
+    // yang kini menjadi satu-satunya alur input dan perhitungan.
     $routes->addRedirect('proyek', 'dashboard');
     $routes->addRedirect('proyek/(:any)', 'dashboard');
-    $routes->get('periode', 'PeriodeController::index');
+    $routes->addRedirect('periode', 'dashboard');
+    $routes->addRedirect('periode/(:any)', 'dashboard');
+    $routes->addRedirect('penilaian/(:any)', 'dashboard');
     $routes->get('hasil', 'DashboardController::index');
     $routes->get('hasil/(:num)', 'DashboardController::index/$1');
     $routes->get('hasil/pdf/(:num)', 'DashboardController::pdf/$1');
@@ -45,33 +49,10 @@ $routes->group('', ['filter' => 'auth'], static function ($routes) {
 
 // Admin Only Routes
 $routes->group('', ['filter' => 'admin'], static function ($routes) {
-    // Proyek CRUD
-    $routes->get('proyek/create', 'ProyekController::create');
-    $routes->post('proyek/store', 'ProyekController::store');
-    $routes->get('proyek/edit/(:num)', 'ProyekController::edit/$1');
-    $routes->post('proyek/update/(:num)', 'ProyekController::update/$1');
-    $routes->get('proyek/delete/(:num)', 'ProyekController::delete/$1');
-
     // Kriteria & Bobot & Pengaturan
     $routes->get('kriteria', 'KriteriaController::index');
     $routes->post('kriteria/update', 'KriteriaController::update');
     $routes->post('pengaturan/update', 'KriteriaController::updatePengaturan');
-
-    // Periode Penilaian & Hitung SAW
-    $routes->get('periode/create', 'PeriodeController::create');
-    $routes->post('periode/store', 'PeriodeController::store');
-    $routes->get('periode/edit/(:num)', 'PeriodeController::edit/$1');
-    $routes->post('periode/update/(:num)', 'PeriodeController::update/$1');
-    $routes->get('periode/delete/(:num)', 'PeriodeController::delete/$1');
-    $routes->get('periode/hitung/(:num)', 'PeriodeController::hitungSaw/$1');
-
-    // Input Penilaian Data Mentah
-    $routes->get('penilaian/(:num)', 'PenilaianController::index/$1');
-    $routes->get('penilaian/(:num)/(:num)', 'PenilaianController::edit/$1/$2');
-    $routes->post('penilaian/(:num)/(:num)', 'PenilaianController::save/$1/$2');
-    $routes->post('penilaian/(:num)/batch', 'PenilaianController::saveBatch/$1');
-    $routes->post('penilaian/(:num)/add', 'PenilaianController::addProyek/$1');
-    $routes->get('penilaian/(:num)/remove/(:num)', 'PenilaianController::removeProyek/$1/$2');
 
     // Manajemen Pengguna
     $routes->get('users', 'UserController::index');

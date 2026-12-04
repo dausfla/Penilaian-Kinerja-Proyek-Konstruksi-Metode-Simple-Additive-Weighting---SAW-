@@ -481,7 +481,7 @@
                   <td class="text-center fw-bold">C1</td>
                   <td>Mutu & Kualitas Hasil Fisik</td>
                   <td class="text-center" style="font-size: 7px; color: #047857;">Benefit</td>
-                  <td class="text-right fw-bold"><?= min(3, max(1, (int)($h['progres_aktual'] ?? $h['c1']))) ?> / 3</td>
+                  <td class="text-right fw-bold"><?= min(3, max(1, (int)($h['skor_mutu_fisik'] ?? $h['c1']))) ?> / 3</td>
                 </tr>
                 <tr>
                   <td class="text-center fw-bold">C2</td>

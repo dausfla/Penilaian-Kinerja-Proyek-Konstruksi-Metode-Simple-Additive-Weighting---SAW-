@@ -21,7 +21,8 @@ Aplikasi berbasis web resmi untuk mengevaluasi, membandingkan, serta merangking 
    - Penilaian proyek bersifat universal langsung untuk seluruh proyek aktif tanpa sistem periode yang berbelit.
 2. **Form Modal Input Cepat & Scrollable**:
    - Menambah proyek baru dan menginput nilai riil 7 kriteria dalam **1 form terpadu**.
-   - Input tanggal praktis: **Tanggal Mulai** dan **Tanggal Selesai Proyek** (C5 dihitung otomatis sebagai persentase durasi aktual terhadap durasi rencana).
+   - Input tanggal: **Tanggal Mulai**, **Tanggal Rencana Selesai** (sesuai kontrak), dan **Tanggal Selesai Aktual**. C5 dihitung otomatis: (durasi aktual ÷ durasi rencana) × 100%.
+   - Dashboard adalah satu-satunya alur input; alamat modul versi awal (`/proyek`, `/periode`, `/penilaian`) dialihkan ke dashboard.
    - Kriteria kualitatif (C1, C3, C4, C6, C7) dinilai dengan **rubrik Skor 1 s.d. 3** yang dijelaskan langsung pada form.
 3. **Kalkulasi Otomatis Metode SAW**:
    - Normalisasi matriks untuk kriteria Keuntungan (*Benefit*) dan Biaya/Waktu (*Cost*).
@@ -140,7 +141,7 @@ Jalankan rangkaian pengujian PHPUnit:
 ```bash
 ./vendor/bin/phpunit --testdox
 ```
-*Hasil uji: 24/24 tes lulus (122 assertions).*
+*Hasil uji: 28/28 tes lulus (132 assertions).*
 
 ---
 

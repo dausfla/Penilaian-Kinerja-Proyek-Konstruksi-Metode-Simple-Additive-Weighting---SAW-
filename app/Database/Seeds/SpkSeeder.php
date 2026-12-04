@@ -123,13 +123,12 @@ class SpkSeeder extends Seeder
             }
 
             // 6. Nilai Lapangan Awal
-            //    C1 (progres_aktual), C3, C4, C6, C7 memakai skala rubrik 1–3.
+            //    C1 (skor_mutu_fisik), C3, C4, C6, C7 memakai skala rubrik 1–3.
             $penilaianData = [
                 [
                     'periode_id'             => $periodeId,
                     'proyek_id'              => $projMap['PRJ-RUMAH-01'],
-                    'progres_rencana'        => 100.00,
-                    'progres_aktual'         => 3,
+                    'skor_mutu_fisik'        => 3,
                     'biaya_realisasi'        => 490000000.00,
                     'skor_foto_progres'      => 3,
                     'skor_bast'              => 3,
@@ -140,8 +139,7 @@ class SpkSeeder extends Seeder
                 [
                     'periode_id'             => $periodeId,
                     'proyek_id'              => $projMap['PRJ-KOST-01'],
-                    'progres_rencana'        => 100.00,
-                    'progres_aktual'         => 2,
+                    'skor_mutu_fisik'        => 2,
                     'biaya_realisasi'        => 330000000.00,
                     'skor_foto_progres'      => 2,
                     'skor_bast'              => 2,
@@ -152,8 +150,7 @@ class SpkSeeder extends Seeder
                 [
                     'periode_id'             => $periodeId,
                     'proyek_id'              => $projMap['PRJ-KANTOR-01'],
-                    'progres_rencana'        => 100.00,
-                    'progres_aktual'         => 3,
+                    'skor_mutu_fisik'        => 3,
                     'biaya_realisasi'        => 1000000000.00,
                     'skor_foto_progres'      => 2,
                     'skor_bast'              => 3,
@@ -164,8 +161,7 @@ class SpkSeeder extends Seeder
                 [
                     'periode_id'             => $periodeId,
                     'proyek_id'              => $projMap['PRJ-RENOV-01'],
-                    'progres_rencana'        => 100.00,
-                    'progres_aktual'         => 1,
+                    'skor_mutu_fisik'        => 1,
                     'biaya_realisasi'        => 210000000.00,
                     'skor_foto_progres'      => 1,
                     'skor_bast'              => 1,

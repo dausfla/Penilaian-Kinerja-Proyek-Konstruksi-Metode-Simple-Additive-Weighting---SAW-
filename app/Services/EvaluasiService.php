@@ -85,8 +85,7 @@ class EvaluasiService
     public static function nilaiMentah(array $pen): array
     {
         return [
-            'progres_rencana'         => $pen['progres_rencana'] ?? null,
-            'progres_aktual'          => $pen['progres_aktual'] ?? 3,
+            'skor_mutu_fisik'         => (int)($pen['skor_mutu_fisik'] ?? 3),
             'nilai_rab'               => $pen['nilai_rab'] ?? 0,
             'biaya_realisasi'         => $pen['biaya_realisasi'] ?? 0,
             'skor_foto_progres'       => (int)($pen['skor_foto_progres'] ?? 3),
@@ -97,6 +96,33 @@ class EvaluasiService
             'tanggal_selesai_rencana' => $pen['tanggal_selesai_rencana'] ?? null,
             'tanggal_selesai_aktual'  => $pen['tanggal_selesai_aktual'] ?? null,
         ];
+    }
+
+    /**
+     * Validasi tanggal proyek untuk C5. Mengembalikan pesan galat, atau null jika valid:
+     * ketiga tanggal wajib berformat Y-m-d, rencana selesai harus setelah tanggal mulai,
+     * dan selesai aktual tidak boleh sebelum tanggal mulai.
+     */
+    public static function validasiTanggal(string $mulai, string $rencana, string $aktual): ?string
+    {
+        $tanggal = [];
+        foreach (['Tanggal mulai' => $mulai, 'Tanggal rencana selesai' => $rencana, 'Tanggal selesai aktual' => $aktual] as $label => $nilai) {
+            $dt = \DateTime::createFromFormat('!Y-m-d', $nilai);
+            if ($dt === false || $dt->format('Y-m-d') !== $nilai) {
+                return $label . ' wajib diisi dengan format tanggal yang benar.';
+            }
+            $tanggal[] = $dt;
+        }
+
+        [$dtMulai, $dtRencana, $dtAktual] = $tanggal;
+        if ($dtRencana <= $dtMulai) {
+            return 'Tanggal rencana selesai harus setelah tanggal mulai proyek.';
+        }
+        if ($dtAktual < $dtMulai) {
+            return 'Tanggal selesai aktual tidak boleh sebelum tanggal mulai proyek.';
+        }
+
+        return null;
     }
 
     /**

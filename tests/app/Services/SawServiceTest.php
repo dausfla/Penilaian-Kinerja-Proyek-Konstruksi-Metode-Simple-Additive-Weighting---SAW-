@@ -19,29 +19,10 @@ final class SawServiceTest extends CIUnitTestCase
         $this->service = new SawService();
     }
 
-    public function testC3ScoreCalculation(): void
-    {
-        // Lengkap / Lengkap = 2 + 2 = 4 pts -> 1 + 4 = 5
-        $this->assertSame(5, $this->service->calculateC3Score('Lengkap', 'Lengkap'));
-
-        // Lengkap / Sebagian = 2 + 1 = 3 pts -> 1 + 3 = 4
-        $this->assertSame(4, $this->service->calculateC3Score('Lengkap', 'Sebagian'));
-
-        // Lengkap / Tidak ada = 2 + 0 = 2 pts -> 1 + 2 = 3
-        $this->assertSame(3, $this->service->calculateC3Score('Lengkap', 'Tidak ada'));
-
-        // Sebagian / Tidak ada = 1 + 0 = 1 pt -> 1 + 1 = 2
-        $this->assertSame(2, $this->service->calculateC3Score('Sebagian', 'Tidak ada'));
-
-        // Tidak ada / Tidak ada = 0 pts -> 1 + 0 = 1
-        $this->assertSame(1, $this->service->calculateC3Score('Tidak ada', 'Tidak ada'));
-    }
-
     public function testCriteriaValuesCalculationFromRawData(): void
     {
         $rawDataA = [
-            'progres_rencana'        => 100,
-            'progres_aktual'         => 3,
+            'skor_mutu_fisik'        => 3,
             'nilai_rab'              => 500000000,
             'biaya_realisasi'        => 490000000,
             'skor_foto_progres'      => 3,

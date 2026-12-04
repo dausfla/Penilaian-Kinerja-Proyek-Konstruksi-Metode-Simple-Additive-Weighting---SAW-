@@ -115,9 +115,15 @@ class DashboardController extends BaseController
             $lokasi   = trim((string)$this->request->getPost('lokasi'));
             $nilaiRab = (float)$this->request->getPost('nilai_rab');
 
-            $tglMulai  = $this->request->getPost('tanggal_mulai') ?: date('Y-m-d');
-            $tglAktual = $this->request->getPost('tanggal_selesai_aktual') ?: $this->request->getPost('tanggal_selesai_rencana') ?: date('Y-m-d', strtotime('+3 months'));
-            $tglRencana = $tglAktual;
+            $tglMulai   = (string)$this->request->getPost('tanggal_mulai');
+            $tglRencana = (string)$this->request->getPost('tanggal_selesai_rencana');
+            $tglAktual  = (string)$this->request->getPost('tanggal_selesai_aktual');
+
+            // C5 membandingkan durasi aktual dengan durasi rencana, jadi ketiga tanggal wajib valid
+            $galatTanggal = EvaluasiService::validasiTanggal($tglMulai, $tglRencana, $tglAktual);
+            if ($galatTanggal !== null) {
+                return redirect()->back()->withInput()->with('error', $galatTanggal);
+            }
 
             if (empty($nama)) {
                 return redirect()->back()->withInput()->with('error', 'Nama proyek wajib diisi.');
@@ -167,8 +173,7 @@ class DashboardController extends BaseController
             }
 
             // 3. Raw Evaluation Values (Kriteria C1 - C7)
-            $progresRencana = 100.00;
-            $progresAktual  = (float)$this->request->getPost('progres_aktual');
+            $skorMutu       = min(3, max(1, (int)$this->request->getPost('skor_mutu_fisik') ?: 3));
             $biayaRealisasi = (float)$this->request->getPost('biaya_realisasi');
             $skorFoto       = (int)$this->request->getPost('skor_foto_progres') ?: 3;
             $skorBast       = (int)$this->request->getPost('skor_bast') ?: 3;
@@ -178,8 +183,7 @@ class DashboardController extends BaseController
             $penilaianData = [
                 'periode_id'             => $periodeId,
                 'proyek_id'              => $proyekId,
-                'progres_rencana'        => $progresRencana,
-                'progres_aktual'         => $progresAktual,
+                'skor_mutu_fisik'        => $skorMutu,
                 'biaya_realisasi'        => $biayaRealisasi > 0 ? $biayaRealisasi : $nilaiRab,
                 'skor_foto_progres'      => $skorFoto,
                 'skor_bast'              => $skorBast,

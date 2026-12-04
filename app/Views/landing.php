@@ -29,14 +29,6 @@
   $fmt = static fn (float $v): string => number_format($v, 2, ',', '.');
   $pct = static fn (float $v): string => rtrim(rtrim(number_format($v * 100, 1, ',', ''), '0'), ',') . '%';
 
-  // Pratinjau hero: data ilustrasi, diberi label "Contoh tampilan".
-  $contohPeringkat = [
-    ['nama' => 'Rumah tinggal 2 lantai', 'lokasi' => 'Bogor Barat', 'skor' => 0.94, 'kat' => 'baik'],
-    ['nama' => 'Renovasi kantor',        'lokasi' => 'Sentul',      'skor' => 0.78, 'kat' => 'perhatian'],
-    ['nama' => 'Bangunan kost',          'lokasi' => 'Dramaga',     'skor' => 0.55, 'kat' => 'risiko'],
-  ];
-  $labelKat = ['baik' => 'Baik', 'perhatian' => 'Perlu perhatian', 'risiko' => 'Berisiko'];
-
   $ctaUrl   = $isLoggedIn ? site_url('dashboard') : site_url('login');
   $ctaLabel = $isLoggedIn ? 'Buka dashboard' : 'Masuk ke sistem';
 ?>
@@ -216,8 +208,10 @@
       overflow: hidden;
       background: var(--ink);
       color: #dfe5ee;
-      padding: clamp(3.5rem, 7vw, 6rem) 0 clamp(4rem, 8vw, 6.5rem);
+      padding: clamp(4.5rem, 10vw, 8rem) 0 clamp(4.5rem, 10vw, 7.5rem);
       isolation: isolate;
+      --mx: 72%;
+      --my: 42%;
     }
     /* grid ala blueprint */
     .hero::before {
@@ -242,13 +236,14 @@
       width: 60%;
       aspect-ratio: 1;
       z-index: -1;
-      border: 1px solid rgba(233, 187, 92, 0.14);
+      border: 1px solid rgba(233, 187, 92, 0.12);
       border-radius: 50%;
-      box-shadow: 0 0 0 70px rgba(233, 187, 92, 0.025), 0 0 0 140px rgba(233, 187, 92, 0.02);
+      outline: 1px dashed rgba(233, 187, 92, 0.07);
+      outline-offset: 90px;
     }
     .hero h1 {
       color: #ffffff;
-      font-size: clamp(2.2rem, 5vw, 3.7rem);
+      font-size: clamp(2.3rem, 6vw, 4.4rem);
       font-weight: 800;
       line-height: 1.06;
       letter-spacing: -0.035em;
@@ -270,109 +265,62 @@
     .hero-meta span { display: inline-flex; align-items: center; gap: 0.5rem; }
     .hero-meta i { color: var(--gold-light); }
 
-    /* Kartu pratinjau */
-    .preview-wrap { position: relative; }
-    .preview {
-      background: #ffffff;
-      color: var(--text);
-      border-radius: 10px;
-      box-shadow: 0 40px 80px -40px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.06);
-      overflow: hidden;
+    /* Efek pointer: sorotan grid + garis bidik ala gambar kerja */
+    .hero-sorot {
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      background-image:
+        linear-gradient(rgba(233, 187, 92, 0.22) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(233, 187, 92, 0.22) 1px, transparent 1px),
+        linear-gradient(rgba(233, 187, 92, 0.09) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(233, 187, 92, 0.09) 1px, transparent 1px);
+      background-size: 96px 96px, 96px 96px, 24px 24px, 24px 24px;
+      -webkit-mask-image: radial-gradient(260px circle at var(--mx) var(--my), #000 0%, rgba(0, 0, 0, 0.35) 45%, transparent 75%);
+      mask-image: radial-gradient(260px circle at var(--mx) var(--my), #000 0%, rgba(0, 0, 0, 0.35) 45%, transparent 75%);
     }
-    .preview-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 1rem;
-      padding: 0.95rem 1.2rem;
-      border-bottom: 1px solid var(--line);
-      background: #fbfaf7;
+    .hero-pendar {
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      background: radial-gradient(420px circle at var(--mx, 70%) var(--my, 40%), rgba(233, 187, 92, 0.08), transparent 70%);
     }
-    .preview-title { font-weight: 800; font-size: 0.95rem; color: var(--ink); }
-    .preview-tag {
+    .bidik { position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: 0; transition: opacity 0.4s ease; }
+    .hero.is-pointer .bidik { opacity: 1; }
+    .bidik-h, .bidik-v { position: absolute; background: rgba(233, 187, 92, 0.35); will-change: transform; }
+    .bidik-h { left: 0; right: 0; top: 0; height: 1px; }
+    .bidik-v { top: 0; bottom: 0; left: 0; width: 1px; }
+    .bidik-titik {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 11px;
+      height: 11px;
+      margin: -5px 0 0 -5px;
+      border: 1.5px solid var(--gold-light);
+      transform: rotate(45deg);
+      will-change: transform;
+    }
+    .bidik-label {
+      position: absolute;
+      top: 0;
+      left: 0;
       font-family: var(--mono);
-      font-size: 0.66rem;
+      font-size: 0.68rem;
       font-weight: 600;
       letter-spacing: 0.06em;
-      text-transform: uppercase;
-      color: var(--muted);
-      border: 1px solid var(--line);
-      border-radius: 4px;
-      padding: 0.2rem 0.45rem;
+      color: var(--gold-light);
+      background: rgba(15, 27, 45, 0.85);
+      border: 1px solid rgba(233, 187, 92, 0.3);
+      padding: 0.15rem 0.45rem;
+      border-radius: 3px;
       white-space: nowrap;
+      will-change: transform;
     }
-    .preview-body { padding: 0.4rem 1.2rem 1.1rem; }
-    .baris {
-      display: grid;
-      grid-template-columns: 1.6rem minmax(0, 1fr) auto;
-      align-items: center;
-      gap: 0.35rem 0.85rem;
-      padding: 0.9rem 0;
-      border-bottom: 1px dashed var(--line);
-    }
-    .baris:last-child { border-bottom: 0; }
-    .baris-rank { font-family: var(--mono); font-weight: 600; color: var(--muted); font-size: 0.85rem; grid-row: span 2; align-self: start; padding-top: 0.1rem; }
-    .baris-nama { font-weight: 700; font-size: 0.93rem; color: var(--ink); line-height: 1.3; }
-    .baris-lokasi { display: block; font-weight: 500; font-size: 0.78rem; color: var(--muted); }
-    .baris-skor { font-family: var(--mono); font-weight: 600; font-size: 1.05rem; color: var(--ink); text-align: right; }
-    .baris-bar { grid-column: 2 / 3; height: 6px; background: #eeece6; border-radius: 3px; overflow: hidden; }
-    .baris-bar span { display: block; height: 100%; width: var(--w); border-radius: 3px; transform-origin: left; }
-    .baris-kat { grid-column: 3 / 4; justify-self: end; font-size: 0.72rem; font-weight: 700; padding: 0.12rem 0.5rem; border-radius: 999px; white-space: nowrap; }
-    .k-baik { background: #e5f2ea; color: var(--good); }
-    .k-perhatian { background: #fbf0dc; color: #8f5b0f; }
-    .k-risiko { background: #f9e3e1; color: var(--risk); }
-    .bar-baik { background: var(--good); }
-    .bar-perhatian { background: var(--warn); }
-    .bar-risiko { background: var(--risk); }
-    .preview-foot {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 0.5rem 1rem;
-      padding: 0.8rem 1.2rem 2rem;
-      border-top: 1px solid var(--line);
-      background: #fbfaf7;
-      font-size: 0.78rem;
-      color: var(--muted);
-    }
-    .mini-meter { display: flex; gap: 2px; height: 8px; width: 150px; border-radius: 2px; overflow: hidden; }
-    .mini-meter span { background: var(--ink); }
-    .mini-meter span.c { background: var(--gold-light); }
-    .float-note {
-      position: absolute;
-      right: 1.2rem;
-      bottom: -1.3rem;
-      background: var(--ink-2);
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      color: #e4e9f1;
-      border-radius: 8px;
-      padding: 0.65rem 0.9rem;
-      font-size: 0.8rem;
-      font-weight: 600;
-      display: flex;
-      align-items: center;
-      gap: 0.6rem;
-      box-shadow: 0 18px 40px -20px rgba(0, 0, 0, 0.7);
-    }
-    .pulse { width: 8px; height: 8px; border-radius: 50%; background: #4fbf85; position: relative; flex-shrink: 0; }
-    .pulse::after {
-      content: "";
-      position: absolute;
-      inset: -4px;
-      border-radius: 50%;
-      border: 2px solid #4fbf85;
-      animation: pulse 2s ease-out infinite;
-    }
-    @keyframes pulse { from { transform: scale(0.5); opacity: 0.9; } to { transform: scale(1.7); opacity: 0; } }
-    @media (max-width: 991.98px) {
-      .preview-wrap { margin-top: 3rem; }
-    }
-    @media (max-width: 575.98px) {
-      .float-note { right: 0.75rem; bottom: -1.1rem; font-size: 0.74rem; }
-      .preview-body, .preview-head, .preview-foot { padding-left: 1rem; padding-right: 1rem; }
-      .mini-meter { width: 110px; }
-    }
+    .hero-teks { max-width: 860px; }
+    .hero-teks .hero-lead { max-width: 58ch; }
 
     /* ================= Angka kunci ================= */
     .fakta { border-bottom: 1px solid var(--line); }
@@ -636,8 +584,6 @@
     .js .meteran-bar { clip-path: inset(0 100% 0 0 round 8px); transition: clip-path 1.5s var(--ease) 0.15s; }
     .js .meteran.is-visible .meteran-bar { clip-path: inset(0 0 0 0 round 8px); }
 
-    .js .baris-bar span { transform: scaleX(0); transition: transform 1.3s var(--ease); transition-delay: var(--d, 0s); }
-    .js .preview.is-visible .baris-bar span { transform: scaleX(1); }
 
     .js .alur { --progress: 0; }
     .js .alur.is-visible { --progress: 1; }
@@ -691,9 +637,13 @@
   <main>
     <!-- ================= Hero ================= -->
     <section class="hero on-dark" id="beranda">
+      <div class="hero-pendar" aria-hidden="true"></div>
+      <div class="hero-sorot" aria-hidden="true"></div>
+      <div class="bidik" aria-hidden="true">
+        <span class="bidik-h"></span><span class="bidik-v"></span><span class="bidik-titik"></span><span class="bidik-label">X 000 · Y 000</span>
+      </div>
       <div class="container">
-        <div class="row align-items-center g-5">
-          <div class="col-lg-6">
+        <div class="hero-teks">
             <span class="label-mono" data-hero style="--d: 0.05s;">Penilaian kinerja proyek</span>
             <h1 data-hero style="--d: 0.15s;">Satu standar untuk menilai <em>setiap proyek.</em></h1>
             <p class="hero-lead" data-hero style="--d: 0.28s;">
@@ -709,38 +659,6 @@
               <span><i class="bi bi-check2" aria-hidden="true"></i>Perhitungan dapat ditelusuri</span>
               <span><i class="bi bi-check2" aria-hidden="true"></i>Laporan PDF siap rapat</span>
             </div>
-          </div>
-
-          <div class="col-lg-6">
-            <div class="preview-wrap ms-lg-4" data-hero style="--d: 0.35s;">
-              <div class="preview" id="preview" aria-label="Contoh tampilan peringkat kinerja proyek">
-                <div class="preview-head">
-                  <span class="preview-title">Peringkat kinerja proyek</span>
-                  <span class="preview-tag">Contoh tampilan</span>
-                </div>
-                <div class="preview-body">
-                  <?php foreach ($contohPeringkat as $i => $p): ?>
-                    <div class="baris">
-                      <span class="baris-rank">0<?= $i + 1 ?></span>
-                      <span class="baris-nama"><?= esc($p['nama']) ?><span class="baris-lokasi"><?= esc($p['lokasi']) ?></span></span>
-                      <span class="baris-skor" data-count="<?= $p['skor'] ?>" data-decimals="2"><?= $fmt($p['skor']) ?></span>
-                      <span class="baris-bar"><span class="bar-<?= $p['kat'] ?>" style="--w: <?= $p['skor'] * 100 ?>%; --d: <?= 0.5 + $i * 0.15 ?>s;"></span></span>
-                      <span class="baris-kat k-<?= $p['kat'] ?>"><?= $labelKat[$p['kat']] ?></span>
-                    </div>
-                  <?php endforeach; ?>
-                </div>
-                <div class="preview-foot">
-                  <span>Bobot 7 kriteria</span>
-                  <span class="mini-meter" aria-hidden="true">
-                    <?php foreach ($kriteria as $k): ?>
-                      <span class="<?= strtolower($k['atribut']) === 'cost' ? 'c' : '' ?>" style="flex: <?= (float) $k['bobot'] * 100 ?> 1 0;"></span>
-                    <?php endforeach; ?>
-                  </span>
-                </div>
-              </div>
-              <div class="float-note"><span class="pulse" aria-hidden="true"></span>Peringkat diperbarui saat data disimpan</div>
-            </div>
-          </div>
         </div>
       </div>
     </section>
@@ -1084,8 +1002,60 @@
         requestAnimationFrame(langkah);
       }
 
+      // Efek pointer di hero: sorotan grid dan garis bidik mengikuti kursor
+      (function () {
+        var hero = document.getElementById('beranda');
+        if (!hero || reduceMotion) return;
+        var h = hero.querySelector('.bidik-h'), v = hero.querySelector('.bidik-v');
+        var titik = hero.querySelector('.bidik-titik'), label = hero.querySelector('.bidik-label');
+        var finePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+        var tx = hero.clientWidth * 0.72, ty = hero.clientHeight * 0.42, cx = tx, cy = ty;
+        var berjalan = false, terlihat = true, mulaiDrift = performance.now();
+        function pad(n) { n = Math.max(0, Math.round(n)); return ('0000' + n).slice(-4); }
+        function gambar() {
+          hero.style.setProperty('--mx', cx + 'px');
+          hero.style.setProperty('--my', cy + 'px');
+          if (finePointer) {
+            h.style.transform = 'translateY(' + cy + 'px)';
+            v.style.transform = 'translateX(' + cx + 'px)';
+            titik.style.transform = 'translate(' + cx + 'px,' + cy + 'px) rotate(45deg)';
+            var lx = Math.min(cx + 14, hero.clientWidth - 130);
+            label.style.transform = 'translate(' + lx + 'px,' + (cy + 14) + 'px)';
+            label.textContent = 'X ' + pad(cx) + ' · Y ' + pad(cy);
+          }
+        }
+        function loop(t) {
+          if (!finePointer) {
+            // Tanpa kursor (HP/tablet): sorotan bergerak pelan dengan sendirinya
+            var w = hero.clientWidth, hh = hero.clientHeight, d = (t - mulaiDrift) / 1000;
+            tx = w * (0.62 + 0.25 * Math.sin(d * 0.35));
+            ty = hh * (0.45 + 0.28 * Math.sin(d * 0.5 + 1.2));
+          }
+          cx += (tx - cx) * 0.12;
+          cy += (ty - cy) * 0.12;
+          gambar();
+          var diam = Math.abs(tx - cx) < 0.3 && Math.abs(ty - cy) < 0.3;
+          if (terlihat && (!finePointer || !diam)) { requestAnimationFrame(loop); } else { berjalan = false; }
+        }
+        function jalankan() { if (!berjalan && terlihat) { berjalan = true; requestAnimationFrame(loop); } }
+        if (finePointer) {
+          hero.addEventListener('pointermove', function (e) {
+            var r = hero.getBoundingClientRect();
+            tx = e.clientX - r.left; ty = e.clientY - r.top;
+            hero.classList.add('is-pointer');
+            jalankan();
+          });
+          hero.addEventListener('pointerleave', function () { hero.classList.remove('is-pointer'); });
+        }
+        if ('IntersectionObserver' in window) {
+          new IntersectionObserver(function (en) { terlihat = en[0].isIntersecting; jalankan(); }).observe(hero);
+        }
+        gambar();
+        jalankan();
+      })();
+
       // Muncul saat masuk layar
-      var targets = document.querySelectorAll('[data-reveal], .meteran, #preview, #alurList, #skala');
+      var targets = document.querySelectorAll('[data-reveal], .meteran, #alurList, #skala');
       if (!('IntersectionObserver' in window)) {
         targets.forEach(function (el) { el.classList.add('is-visible'); });
         document.querySelectorAll('[data-count]').forEach(hitung);

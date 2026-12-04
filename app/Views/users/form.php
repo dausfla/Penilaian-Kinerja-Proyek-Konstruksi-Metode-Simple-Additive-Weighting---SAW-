@@ -45,7 +45,7 @@
               <label class="form-label small fw-bold">
                 PIN Akses 6-Digit <?= $user ? '<span class="text-muted fw-normal">(Kosongkan jika tetap)</span>' : '<span class="text-muted fw-normal">(Default: 080905)</span>' ?>
               </label>
-              <input type="text" name="pin" maxlength="6" pattern="[0-9]{6}" inputmode="numeric" class="form-control font-monospace" placeholder="Contoh: 080905">
+              <input type="text" name="pin" maxlength="6" pattern="[0-9]{6}" inputmode="numeric" class="form-control font-monospace" placeholder="6 digit angka">
             </div>
           </div>
 

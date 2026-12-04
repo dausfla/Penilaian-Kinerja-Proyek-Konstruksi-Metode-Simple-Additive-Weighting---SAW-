@@ -110,7 +110,7 @@
         <label for="pin" class="form-label small fw-bold text-secondary">PIN Baru (6 Digit Angka)</label>
         <div class="input-group">
           <span class="input-group-text bg-light border-end-0 text-muted"><i class="bi bi-key-fill text-warning"></i></span>
-          <input type="password" maxlength="6" pattern="[0-9]{6}" inputmode="numeric" class="form-control border-start-0 font-monospace fs-5 text-center" id="pin" name="pin" required placeholder="Contoh: 080905" autofocus>
+          <input type="password" maxlength="6" pattern="[0-9]{6}" inputmode="numeric" class="form-control border-start-0 font-monospace fs-5 text-center" id="pin" name="pin" required placeholder="6 digit angka" autofocus>
           <button class="btn btn-outline-secondary border-start-0" type="button" onclick="toggleVisibility('pin', this)">
             <i class="bi bi-eye"></i>
           </button>

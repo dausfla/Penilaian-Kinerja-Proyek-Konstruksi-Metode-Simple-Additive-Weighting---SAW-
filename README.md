@@ -122,13 +122,11 @@ Buka peramban pada: **[http://localhost:8080/](http://localhost:8080/)**
 Sistem menggunakan otentikasi ganda modern setara sistem perbankan/ATM dengan dukungan pemulihan kode OTP:
 
 1. **Akses PIN Utama (6-Digit PIN)**:
-   - **Halaman Login**: [http://localhost:8080/login](http://localhost:8080/login)
-   - **PIN Akses**: `080905`
+   - **Halaman Login**: `/login`
    - Dilengkapi 6-box input dinamis, auto-focus, paste support, dan proteksi anti-cache riwayat browser.
 
 2. **Akses Cadangan (Username & Password)**:
-   - **Username**: `admin`
-   - **Password**: `admin123`
+   - Akun administrator awal dibuat oleh `SpkSeeder`. **Segera ganti PIN dan password bawaan** setelah instalasi pertama; kredensial tidak dicantumkan di dokumentasi publik.
 
 3. **Pemulihan PIN (Lupa PIN & Gmail OTP)**:
    - **Alur**: Input Email Terdaftar $\rightarrow$ Kirim 6-Digit OTP via Gmail $\rightarrow$ Validasi OTP (masa berlaku 5 menit) $\rightarrow$ Tentukan 6-Digit PIN Baru.

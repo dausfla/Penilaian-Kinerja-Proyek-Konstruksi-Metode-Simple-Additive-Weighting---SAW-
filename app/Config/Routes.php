@@ -21,6 +21,9 @@ $routes->post('verifikasi-otp/proses', 'AuthController::processVerifyOtp');
 $routes->get('buat-pin-baru', 'AuthController::resetPinPage');
 $routes->post('buat-pin-baru/proses', 'AuthController::processResetPin');
 
+// Status sesi untuk pengatur waktu di browser (tidak memperpanjang sesi)
+$routes->get('sesi/status', 'SesiController::status');
+
 // Protected Routes (Semua yang login sebagai Administrator)
 $routes->group('', ['filter' => 'auth'], static function ($routes) {
     $routes->get('dashboard', 'DashboardController::index');
@@ -45,6 +48,7 @@ $routes->group('', ['filter' => 'auth'], static function ($routes) {
     $routes->get('hasil/(:num)', 'DashboardController::index/$1');
     $routes->get('hasil/pdf/(:num)', 'DashboardController::pdf/$1');
     $routes->get('riwayat', 'RiwayatController::index');
+    $routes->get('sesi/perpanjang', 'SesiController::perpanjang');
 });
 
 // Admin Only Routes
@@ -53,6 +57,9 @@ $routes->group('', ['filter' => 'admin'], static function ($routes) {
     $routes->get('kriteria', 'KriteriaController::index');
     $routes->post('kriteria/update', 'KriteriaController::update');
     $routes->post('pengaturan/update', 'KriteriaController::updatePengaturan');
+
+    // Jejak audit
+    $routes->get('log-aktivitas', 'LogAktivitasController::index');
 
     // Manajemen Pengguna
     $routes->get('users', 'UserController::index');

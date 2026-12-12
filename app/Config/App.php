@@ -180,7 +180,12 @@ class App extends BaseConfig
      *
      * @var array<string, string>
      */
-    public array $proxyIPs = [];
+    public array $proxyIPs = [
+        // Nginx di server meneruskan IP asli pengunjung lewat X-Real-IP.
+        // Docker meneruskan koneksi dari gateway jaringan bridge (172.16.0.0/12).
+        '172.16.0.0/12' => 'X-Real-IP',
+        '127.0.0.1'     => 'X-Real-IP',
+    ];
 
     /**
      * --------------------------------------------------------------------------

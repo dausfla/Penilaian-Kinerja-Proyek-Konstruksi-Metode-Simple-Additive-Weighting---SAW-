@@ -43,9 +43,10 @@
             </div>
             <div class="col-md-6">
               <label class="form-label small fw-bold">
-                PIN Akses 6-Digit <?= $user ? '<span class="text-muted fw-normal">(Kosongkan jika tetap)</span>' : '<span class="text-muted fw-normal">(Default: 080905)</span>' ?>
+                PIN Akses 6-Digit <?= $user ? '<span class="text-muted fw-normal">(Kosongkan jika tetap)</span>' : '<span class="text-danger">*</span>' ?>
               </label>
-              <input type="text" name="pin" maxlength="6" pattern="[0-9]{6}" inputmode="numeric" class="form-control font-monospace" placeholder="6 digit angka">
+              <input type="password" name="pin" maxlength="6" pattern="[0-9]{6}" inputmode="numeric" autocomplete="new-password" class="form-control font-monospace" placeholder="6 digit angka" <?= $user ? '' : 'required' ?>>
+              <div class="form-text small">PIN harus unik dan tidak sama dengan PIN akun lain.</div>
             </div>
           </div>
 

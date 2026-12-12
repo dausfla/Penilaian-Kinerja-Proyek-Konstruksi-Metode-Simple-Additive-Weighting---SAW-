@@ -10,6 +10,7 @@ use App\Models\PeriodePenilaianModel;
 use App\Models\ProyekModel;
 use App\Models\UserModel;
 use App\Services\EvaluasiService;
+use App\Services\LogAktivitas;
 use App\Services\SawService;
 use Dompdf\Dompdf;
 use Dompdf\Options;
@@ -206,6 +207,8 @@ class DashboardController extends BaseController
             // 4. Hitung Ulang Peringkat SAW Secara Real-Time
             $this->executeSawCalculation($periodeId);
 
+            LogAktivitas::catat('proyek_disimpan', 'Proyek ' . ($proyekData['kode'] ?? $kode) . ' "' . $nama . '" ' . ((int)$this->request->getPost('proyek_id') > 0 ? 'diubah' : 'ditambahkan'));
+
             return redirect()->to(site_url('dashboard/' . $periodeId))
                 ->with('success', 'Data proyek "' . esc($nama) . '" dan nilai evaluasi berhasil disimpan! Peringkat telah otomatis diperbarui.');
         } catch (\Throwable $e) {
@@ -233,6 +236,8 @@ class DashboardController extends BaseController
             $activePeriode = $this->getOrCreateActivePeriode();
             $periodeId     = $activePeriode['id'];
 
+            $proyek = $this->proyekModel->find($proyekId);
+
             $this->penilaianModel->where('periode_id', $periodeId)->where('proyek_id', $proyekId)->delete();
             $this->hasilSawModel->where('periode_id', $periodeId)->where('proyek_id', $proyekId)->delete();
 
@@ -243,6 +248,7 @@ class DashboardController extends BaseController
             }
 
             $this->executeSawCalculation($periodeId);
+            LogAktivitas::catat('proyek_dihapus', 'Proyek ' . ($proyek['kode'] ?? ('#' . $proyekId)) . ' "' . ($proyek['nama'] ?? '-') . '" dihapus');
 
             return redirect()->to(site_url('dashboard/' . $periodeId))
                 ->with('success', 'Proyek berhasil dihapus dari evaluasi dan peringkat telah diperbarui.');

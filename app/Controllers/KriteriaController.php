@@ -5,6 +5,7 @@ namespace App\Controllers;
 use App\Models\KriteriaModel;
 use App\Models\PengaturanModel;
 use App\Services\EvaluasiService;
+use App\Services\LogAktivitas;
 
 class KriteriaController extends BaseController
 {
@@ -74,6 +75,12 @@ class KriteriaController extends BaseController
         // Peringkat langsung mengikuti bobot terbaru
         (new EvaluasiService())->hitungUlangSemua();
 
+        $ringkas = [];
+        foreach ($this->kriteriaModel->orderBy('kode', 'ASC')->findAll() as $k) {
+            $ringkas[] = $k['kode'] . '=' . rtrim(rtrim(number_format((float)$k['bobot'], 4, '.', ''), '0'), '.');
+        }
+        LogAktivitas::catat('bobot_diubah', 'Bobot baru: ' . implode(', ', $ringkas));
+
         return redirect()->to(site_url('kriteria'))->with('success', 'Kriteria dan bobot berhasil diperbarui (total 1,00). Peringkat seluruh proyek telah dihitung ulang dengan bobot terbaru.');
     }
 
@@ -100,6 +107,7 @@ class KriteriaController extends BaseController
 
         // Kategori proyek langsung mengikuti batas terbaru
         (new EvaluasiService())->hitungUlangSemua();
+        LogAktivitas::catat('batas_diubah', 'Batas Baik = ' . $batasBaik . ', batas Perlu Perhatian = ' . $batasPerhatian);
 
         return redirect()->to(site_url('kriteria'))->with('success', 'Batas kategori kinerja berhasil diperbarui. Kategori seluruh proyek telah disesuaikan.');
     }

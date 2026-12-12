@@ -49,6 +49,20 @@
         <i class="bi bi-sliders"></i>
         <span>Pengaturan & Bobot</span>
       </a>
+
+      <?php if (session()->get('user_role') === 'admin'): ?>
+        <div class="nav-section-title">Keamanan</div>
+
+        <a href="<?= site_url('users') ?>" class="nav-item-link <?= url_is('users*') ? 'active' : '' ?>">
+          <i class="bi bi-people"></i>
+          <span>Pengguna</span>
+        </a>
+
+        <a href="<?= site_url('log-aktivitas') ?>" class="nav-item-link <?= url_is('log-aktivitas*') ? 'active' : '' ?>">
+          <i class="bi bi-clock-history"></i>
+          <span>Log Aktivitas</span>
+        </a>
+      <?php endif; ?>
     </div>
 
     <div class="sidebar-footer">
@@ -135,6 +149,32 @@
     </footer>
   </div>
 
+  <?php
+    $cfgKeamanan = config(\Config\Keamanan::class);
+    $sisaSesi    = \App\Services\SesiService::sisaDetik(
+        time(),
+        (int)(session()->get('login_pada') ?? time()),
+        (int)(session()->get('aktivitas_terakhir') ?? time())
+    );
+  ?>
+  <!-- Peringatan sesi akan berakhir -->
+  <div class="modal fade" id="modalSesi" tabindex="-1" aria-labelledby="modalSesiJudul" aria-hidden="true" data-bs-backdrop="static" data-bs-keyboard="false">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+      <div class="modal-content border-0 shadow">
+        <div class="modal-body text-center p-4">
+          <i class="bi bi-hourglass-split text-warning" style="font-size: 2.2rem;"></i>
+          <h2 class="h6 fw-bold mt-2 mb-1" id="modalSesiJudul">Sesi akan berakhir</h2>
+          <p class="small text-muted mb-3">Demi keamanan, sesi berakhir otomatis jika tidak ada aktivitas. Sisa waktu:</p>
+          <div class="fs-3 fw-bold mono-num mb-3" id="sesiHitungMundur">01:00</div>
+          <div class="d-grid gap-2">
+            <button type="button" class="btn btn-navy fw-bold" id="btnTetapMasuk">Tetap masuk</button>
+            <a href="<?= site_url('logout') ?>" class="btn btn-outline-secondary btn-sm">Keluar sekarang</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Bootstrap JS -->
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
   <script>
@@ -156,6 +196,62 @@
       document.addEventListener('keydown', e => { if (e.key === 'Escape') setSidebar(false); });
       window.addEventListener('resize', () => { if (window.innerWidth >= 992) setSidebar(false); });
     }
+
+    // Pengatur waktu sesi: peringatan 60 detik sebelum sesi berakhir, lalu kembali ke halaman login
+    (function () {
+      const cfg = {
+        sisa: <?= (int)$sisaSesi ?>,
+        peringatan: <?= (int)$cfgKeamanan->peringatanSebelum ?>,
+        urlStatus: <?= json_encode(site_url('sesi/status')) ?>,
+        urlPerpanjang: <?= json_encode(site_url('sesi/perpanjang')) ?>,
+        urlUlang: <?= json_encode(site_url('dashboard')) ?>
+      };
+      const modalEl = document.getElementById('modalSesi');
+      if (!modalEl || !window.bootstrap) return;
+      const modal = new bootstrap.Modal(modalEl);
+      const teks = document.getElementById('sesiHitungMundur');
+      const header = { 'X-Requested-With': 'XMLHttpRequest' };
+      let berakhirPada = Date.now() + cfg.sisa * 1000;
+      let tampil = false, memeriksa = false;
+
+      const format = d => String(Math.floor(d / 60)).padStart(2, '0') + ':' + String(d % 60).padStart(2, '0');
+      // Sesi habis: muat ulang; server mengakhiri sesi dan menampilkan alasannya di halaman login
+      const selesai = () => { window.location.href = cfg.urlUlang; };
+
+      function atur(sisa) {
+        berakhirPada = Date.now() + sisa * 1000;
+        if (sisa > cfg.peringatan && tampil) { modal.hide(); tampil = false; }
+      }
+
+      // Tanyakan sisa waktu ke server (aktivitas di tab lain ikut terhitung)
+      function periksa() {
+        if (memeriksa) return;
+        memeriksa = true;
+        fetch(cfg.urlStatus, { headers: header, credentials: 'same-origin' })
+          .then(r => r.json())
+          .then(d => {
+            if (!d.aktif || d.sisa <= 0) return selesai();
+            atur(d.sisa);
+            if (d.sisa <= cfg.peringatan && !tampil) { modal.show(); tampil = true; }
+          })
+          .catch(() => {})
+          .finally(() => { memeriksa = false; });
+      }
+
+      document.getElementById('btnTetapMasuk').addEventListener('click', function () {
+        fetch(cfg.urlPerpanjang, { headers: header, credentials: 'same-origin' })
+          .then(r => r.ok ? r.json() : Promise.reject())
+          .then(d => atur(d.sisa))
+          .catch(selesai);
+      });
+
+      setInterval(function () {
+        const sisa = Math.max(0, Math.round((berakhirPada - Date.now()) / 1000));
+        if (tampil) teks.textContent = format(sisa);
+        if (sisa <= 0) { periksa(); return; }
+        if (sisa <= cfg.peringatan && !tampil) periksa();
+      }, 1000);
+    })();
 
     // Keamanan Sesi Enterprise: Cegah kembali ke halaman yang dicache setelah logout
     window.addEventListener('pageshow', function (event) {

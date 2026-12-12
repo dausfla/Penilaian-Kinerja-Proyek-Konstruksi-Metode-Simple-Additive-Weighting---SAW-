@@ -3,6 +3,7 @@
 namespace App\Controllers;
 
 use App\Models\UserModel;
+use App\Services\LogAktivitas;
 
 class UserController extends BaseController
 {
@@ -40,7 +41,7 @@ class UserController extends BaseController
             'username' => 'required|min_length[3]|max_length[50]|is_unique[users.username]',
             'email'    => 'required|valid_email|max_length[150]',
             'password' => 'required|min_length[5]',
-            'pin'      => 'permit_empty|exact_length[6]|numeric',
+            'pin'      => 'required|exact_length[6]|numeric',
             'role'     => 'permit_empty|in_list[admin]',
         ];
 
@@ -48,9 +49,10 @@ class UserController extends BaseController
             return redirect()->back()->withInput()->with('errors', $this->validator->getErrors());
         }
 
+        // PIN wajib diisi dan unik: login PIN mencocokkan PIN ke seluruh akun aktif
         $pin = trim((string)$this->request->getPost('pin'));
-        if (empty($pin)) {
-            $pin = '080905'; // Default PIN jika tidak diisi
+        if ($this->pinSudahDipakai($pin)) {
+            return redirect()->back()->withInput()->with('error', 'PIN tersebut sudah dipakai akun lain. Gunakan PIN yang berbeda.');
         }
 
         $this->userModel->insert([
@@ -62,6 +64,8 @@ class UserController extends BaseController
             'role'          => 'admin',
             'aktif'         => true,
         ]);
+
+        LogAktivitas::catat('pengguna_ditambah', 'Akun "' . trim((string)$this->request->getPost('username')) . '" ditambahkan');
 
         return redirect()->to(site_url('users'))->with('success', 'Akun pengguna berhasil ditambahkan dengan PIN akses aktif.');
     }
@@ -117,10 +121,16 @@ class UserController extends BaseController
 
         $newPin = trim((string)$this->request->getPost('pin'));
         if (! empty($newPin)) {
+            if ($this->pinSudahDipakai($newPin, $id)) {
+                return redirect()->back()->withInput()->with('error', 'PIN tersebut sudah dipakai akun lain. Gunakan PIN yang berbeda.');
+            }
             $updateData['pin_hash'] = password_hash($newPin, PASSWORD_BCRYPT);
         }
 
         $this->userModel->update($id, $updateData);
+        LogAktivitas::catat('pengguna_diubah', 'Data akun "' . $updateData['username'] . '" diubah'
+            . (! empty($newPassword) ? ', password diganti' : '')
+            . (! empty($newPin) ? ', PIN diganti' : ''));
 
         return redirect()->to(site_url('users'))->with('success', 'Data pengguna berhasil diperbarui.');
     }
@@ -141,6 +151,24 @@ class UserController extends BaseController
         $this->userModel->update($id, ['aktif' => $newStatus]);
 
         $statusMsg = $newStatus ? 'diaktifkan' : 'dinonaktifkan';
+        LogAktivitas::catat('pengguna_status', 'Akun "' . $user['username'] . '" ' . $statusMsg);
         return redirect()->to(site_url('users'))->with('success', "Akun pengguna {$user['nama']} berhasil {$statusMsg}.");
+    }
+
+    /**
+     * Apakah PIN sudah dipakai akun lain (dibandingkan dengan hash PIN setiap akun).
+     */
+    private function pinSudahDipakai(string $pin, ?int $kecualiId = null): bool
+    {
+        foreach ($this->userModel->findAll() as $u) {
+            if ($kecualiId !== null && (int)$u['id'] === $kecualiId) {
+                continue;
+            }
+            if (! empty($u['pin_hash']) && password_verify($pin, $u['pin_hash'])) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

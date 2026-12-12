@@ -3,14 +3,49 @@
 namespace App\Controllers;
 
 use App\Models\UserModel;
+use App\Services\LogAktivitas;
+use App\Services\PembatasLogin;
+use App\Services\SesiService;
 
 class AuthController extends BaseController
 {
     protected UserModel $userModel;
+    protected PembatasLogin $pembatas;
 
     public function __construct()
     {
         $this->userModel = new UserModel();
+        $this->pembatas  = new PembatasLogin();
+    }
+
+    /**
+     * Pesan jika alamat IP sedang dikunci karena terlalu banyak percobaan gagal, atau null.
+     */
+    private function pesanTerkunci(string $jenis): ?string
+    {
+        $sisa = $this->pembatas->sisaPenguncian($jenis, $this->request->getIPAddress());
+        if ($sisa <= 0) {
+            return null;
+        }
+
+        return 'Terlalu banyak percobaan gagal. Demi keamanan, akses dikunci sementara. Silakan coba lagi dalam ' . PembatasLogin::formatSisa($sisa) . '.';
+    }
+
+    /**
+     * Catat percobaan gagal; kembalikan pesan untuk pengguna.
+     */
+    private function catatGagal(string $jenis, string $pesanDasar, string $keteranganLog): string
+    {
+        $sisaPercobaan = $this->pembatas->catatGagal($jenis, $this->request->getIPAddress());
+        LogAktivitas::catat('login_gagal', $keteranganLog, null, 'Tamu');
+
+        if ($sisaPercobaan === 0) {
+            LogAktivitas::catat('login_terkunci', 'Batas percobaan ' . strtoupper($jenis) . ' terlampaui', null, 'Tamu');
+
+            return $this->pesanTerkunci($jenis) ?? $pesanDasar;
+        }
+
+        return $pesanDasar . ' Sisa percobaan: ' . $sisaPercobaan . ' kali.';
     }
 
     /**
@@ -36,6 +71,10 @@ class AuthController extends BaseController
     {
         $pin = trim((string)$this->request->getPost('pin'));
 
+        if ($terkunci = $this->pesanTerkunci('pin')) {
+            return redirect()->back()->with('error', $terkunci);
+        }
+
         if (strlen($pin) !== 6 || ! ctype_digit($pin)) {
             return redirect()->back()->with('error', 'PIN harus berupa 6 digit angka.');
         }
@@ -52,17 +91,16 @@ class AuthController extends BaseController
         }
 
         if (! $authenticatedUser) {
-            return redirect()->back()->with('error', 'Kode PIN yang Anda masukkan tidak sesuai. Silakan coba lagi atau pilih "Lupa PIN".');
+            return redirect()->back()->with('error', $this->catatGagal(
+                'pin',
+                'Kode PIN yang Anda masukkan tidak sesuai. Silakan coba lagi atau pilih "Lupa PIN".',
+                'PIN salah'
+            ));
         }
 
-        // Set session login
-        session()->set([
-            'is_logged_in'  => true,
-            'user_id'       => $authenticatedUser['id'],
-            'user_nama'     => $authenticatedUser['nama'],
-            'user_username' => $authenticatedUser['username'],
-            'user_role'     => $authenticatedUser['role'],
-        ]);
+        $this->pembatas->bersihkan('pin', $this->request->getIPAddress());
+        SesiService::mulai($authenticatedUser);
+        LogAktivitas::catat('login_berhasil', 'Masuk menggunakan PIN');
 
         return redirect()->to(site_url('dashboard'))->with('success', 'Akses PIN berhasil diverifikasi! Selamat datang kembali, ' . esc($authenticatedUser['nama']) . '.');
     }
@@ -81,27 +119,32 @@ class AuthController extends BaseController
             return redirect()->back()->withInput()->with('errors', $this->validator->getErrors());
         }
 
+        if ($terkunci = $this->pesanTerkunci('password')) {
+            return redirect()->back()->withInput()->with('error', $terkunci);
+        }
+
         $username = trim((string)$this->request->getPost('username'));
         $password = (string)$this->request->getPost('password');
 
         $user = $this->userModel->where('username', $username)->first();
 
         if (! $user || ! password_verify($password, $user['password_hash'])) {
-            return redirect()->back()->withInput()->with('error', 'Username atau password tidak sesuai.');
+            return redirect()->back()->withInput()->with('error', $this->catatGagal(
+                'password',
+                'Username atau password tidak sesuai.',
+                'Password salah untuk username "' . $username . '"'
+            ));
         }
 
         if (! $user['aktif']) {
+            LogAktivitas::catat('login_gagal', 'Akun nonaktif mencoba masuk', (int)$user['id'], $user['nama']);
+
             return redirect()->back()->withInput()->with('error', 'Akun Anda dinonaktifkan. Silakan hubungi Administrator.');
         }
 
-        // Set session
-        session()->set([
-            'is_logged_in'  => true,
-            'user_id'       => $user['id'],
-            'user_nama'     => $user['nama'],
-            'user_username' => $user['username'],
-            'user_role'     => $user['role'],
-        ]);
+        $this->pembatas->bersihkan('password', $this->request->getIPAddress());
+        SesiService::mulai($user);
+        LogAktivitas::catat('login_berhasil', 'Masuk menggunakan username dan password');
 
         return redirect()->to(site_url('dashboard'))->with('success', 'Selamat datang kembali, ' . esc($user['nama']) . '!');
     }
@@ -145,11 +188,12 @@ class AuthController extends BaseController
         $otp = (string)random_int(100000, 999999);
         $expiresAt = date('Y-m-d H:i:s', time() + 300); // 5 menit kedepan
 
-        // Update database
+        // Simpan hash OTP (bukan kode aslinya) agar tidak terbaca walau database bocor
         $this->userModel->update($user['id'], [
-            'otp_code'       => $otp,
+            'otp_code'       => password_hash($otp, PASSWORD_DEFAULT),
             'otp_expires_at' => $expiresAt,
         ]);
+        LogAktivitas::catat('otp_diminta', 'OTP lupa PIN dikirim ke email terdaftar', (int)$user['id'], $user['nama']);
 
         // Simpan sesi reset
         session()->set([
@@ -222,6 +266,12 @@ class AuthController extends BaseController
             return redirect()->to(site_url('lupa-pin'))->with('error', 'Pengguna tidak valid.');
         }
 
+        if ($terkunci = $this->pesanTerkunci('otp')) {
+            $this->userModel->update($user['id'], ['otp_code' => null, 'otp_expires_at' => null]);
+
+            return redirect()->to(site_url('lupa-pin'))->with('error', $terkunci . ' Kode OTP sebelumnya sudah tidak berlaku.');
+        }
+
         $inputOtp = trim((string)$this->request->getPost('otp'));
 
         if (empty($inputOtp) || strlen($inputOtp) !== 6 || ! ctype_digit($inputOtp)) {
@@ -236,11 +286,25 @@ class AuthController extends BaseController
             return redirect()->to(site_url('lupa-pin'))->with('error', 'Kode OTP telah kadaluarsa (melewati batas 5 menit). Silakan minta kode baru.');
         }
 
-        if ($user['otp_code'] !== $inputOtp) {
-            return redirect()->back()->with('error', 'Kode OTP yang Anda masukkan salah. Silakan periksa kembali email Anda.');
+        if (! password_verify($inputOtp, (string)$user['otp_code'])) {
+            $sisaPercobaan = $this->pembatas->catatGagal('otp', $this->request->getIPAddress());
+            LogAktivitas::catat('otp_gagal', 'Kode OTP salah', (int)$user['id'], $user['nama']);
+
+            if ($sisaPercobaan === 0) {
+                // Batas percobaan habis: OTP dibatalkan
+                $this->userModel->update($user['id'], ['otp_code' => null, 'otp_expires_at' => null]);
+                LogAktivitas::catat('login_terkunci', 'Batas percobaan OTP terlampaui, OTP dibatalkan', (int)$user['id'], $user['nama']);
+
+                return redirect()->to(site_url('lupa-pin'))->with('error', $this->pesanTerkunci('otp') . ' Kode OTP sebelumnya sudah tidak berlaku.');
+            }
+
+            return redirect()->back()->with('error', 'Kode OTP yang Anda masukkan salah. Sisa percobaan: ' . $sisaPercobaan . ' kali.');
         }
 
-        // OTP Valid! Tandai verifikasi berhasil di sesi
+        // OTP valid: OTP langsung dihapus (sekali pakai) dan ID sesi diganti
+        $this->pembatas->bersihkan('otp', $this->request->getIPAddress());
+        $this->userModel->update($user['id'], ['otp_code' => null]);
+        session()->regenerate(true);
         session()->set('otp_verified', true);
 
         return redirect()->to(site_url('buat-pin-baru'))->with('success', 'Kode OTP berhasil diverifikasi! Silakan buat 6 digit PIN baru.');
@@ -291,8 +355,12 @@ class AuthController extends BaseController
             'otp_expires_at' => null,
         ]);
 
+        $user = $this->userModel->find($userId);
+        LogAktivitas::catat('pin_diatur_ulang', 'PIN baru dibuat melalui verifikasi OTP email', (int)$userId, $user['nama'] ?? null);
+
         // Bersihkan sesi pemulihan
         session()->remove(['reset_user_id', 'reset_email', 'otp_verified']);
+        session()->regenerate(true);
 
         return redirect()->to(site_url('login'))->with('success', 'PIN baru berhasil diperbarui! Silakan masuk menggunakan PIN 6-digit Anda yang baru.');
     }
@@ -302,7 +370,10 @@ class AuthController extends BaseController
      */
     public function logout()
     {
-        session()->destroy();
+        if (session()->get('is_logged_in')) {
+            LogAktivitas::catat('logout', 'Keluar dari sistem');
+        }
+        SesiService::akhiri();
         $this->response->setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0, post-check=0, pre-check=0');
         $this->response->setHeader('Pragma', 'no-cache');
         $this->response->setHeader('Expires', 'Sat, 01 Jan 2000 00:00:00 GMT');

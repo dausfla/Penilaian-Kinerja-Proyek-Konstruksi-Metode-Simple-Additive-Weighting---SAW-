@@ -16,14 +16,8 @@ class AddPinAndOtpToUsers extends Migration
             ADD COLUMN IF NOT EXISTS otp_expires_at TIMESTAMP WITH TIME ZONE NULL
         ");
 
-        // Set default PIN '080905' for existing users
-        $defaultPinHash = password_hash('080905', PASSWORD_BCRYPT);
-        $this->db->table('users')
-            ->where('pin_hash IS NULL', null, false)
-            ->update([
-                'pin_hash' => $defaultPinHash,
-                'email'    => 'admin@rancangbangunsedaya.com'
-            ]);
+        // Tidak ada PIN bawaan: PIN dibuat admin lewat menu Pengguna setelah login
+        // dengan username dan password.
     }
 
     public function down()

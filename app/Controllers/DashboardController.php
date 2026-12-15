@@ -101,97 +101,78 @@ class DashboardController extends BaseController
             'settings'       => $settings,
             'batasBaik'      => (float)($settings['batas_baik'] ?? 0.80),
             'batasPerhatian' => (float)($settings['batas_perhatian'] ?? 0.60),
-            'jenisList'      => ['rumah', 'villa', 'gedung', 'kantor', 'kost', 'apartemen', 'interior', 'landscape', 'renovasi'],
+            'jenisList'      => EvaluasiService::JENIS_PROYEK,
+            'isianLama'      => $this->isianLama(),
         ]);
     }
 
     public function simpanProyekDanNilai()
     {
+        $isian = (array)$this->request->getPost();
+        $galat = EvaluasiService::validasiIsian($isian);
+        if ($galat !== []) {
+            return redirect()->back()->withInput()->with('errors', $galat);
+        }
+
+        $db = \Config\Database::connect();
+
         try {
-            $proyekId = (int)$this->request->getPost('proyek_id');
-            $nama     = trim((string)$this->request->getPost('nama'));
-            $kode     = trim((string)$this->request->getPost('kode'));
-            $jenis    = trim((string)$this->request->getPost('jenis'));
-            $klien    = trim((string)$this->request->getPost('klien'));
-            $lokasi   = trim((string)$this->request->getPost('lokasi'));
-            $nilaiRab = (float)$this->request->getPost('nilai_rab');
+            $proyekId = (int)($isian['proyek_id'] ?? 0);
+            $proyekBaru = $proyekId <= 0;
+            $nama  = trim($isian['nama']);
+            $kode  = trim((string)($isian['kode'] ?? ''));
+            $jenis = trim($isian['jenis']);
 
-            $tglMulai   = (string)$this->request->getPost('tanggal_mulai');
-            $tglRencana = (string)$this->request->getPost('tanggal_selesai_rencana');
-            $tglAktual  = (string)$this->request->getPost('tanggal_selesai_aktual');
-
-            // C5 membandingkan durasi aktual dengan durasi rencana, jadi ketiga tanggal wajib valid
-            $galatTanggal = EvaluasiService::validasiTanggal($tglMulai, $tglRencana, $tglAktual);
-            if ($galatTanggal !== null) {
-                return redirect()->back()->withInput()->with('error', $galatTanggal);
+            if (! $proyekBaru && ! $this->proyekModel->find($proyekId)) {
+                return redirect()->to(site_url('dashboard'))->with('error', 'Proyek yang akan diubah tidak ditemukan.');
             }
 
-            if (empty($nama)) {
-                return redirect()->back()->withInput()->with('error', 'Nama proyek wajib diisi.');
+            $periode = $this->periodeDariForm();
+            if (! $periode) {
+                return redirect()->to(site_url('dashboard'))->with('error', 'Sesi evaluasi tidak ditemukan.');
+            }
+            $periodeId = (int)$periode['id'];
+
+            if ($kode === '') {
+                $kode = $this->proyekModel->kodeBerikutnya($jenis);
             }
 
-            if (empty($kode)) {
-                $kode = 'PRJ-' . strtoupper(substr($jenis ?: 'GEN', 0, 3)) . '-' . sprintf('%02d', mt_rand(1, 99));
+            // Kode yang sudah dipakai ditolak agar data proyek lain tidak tertimpa
+            $pemilikKode = $this->proyekModel->where('kode', $kode)->first();
+            if ($pemilikKode && (int)$pemilikKode['id'] !== $proyekId) {
+                return redirect()->back()->withInput()->with('error', 'Kode proyek "' . esc($kode) . '" sudah dipakai oleh proyek "'
+                    . esc($pemilikKode['nama']) . '". Gunakan kode lain atau kosongkan agar dibuat otomatis.');
             }
 
-            // 1. Simpan atau Update Master Proyek (Dengan Proteksi Anti-Duplicate Key)
             $proyekData = [
                 'nama'                    => $nama,
                 'kode'                    => $kode,
-                'jenis'                   => $jenis ?: 'rumah',
-                'klien'                   => $klien ?: '-',
-                'lokasi'                  => $lokasi ?: 'Bogor',
-                'nilai_rab'               => $nilaiRab > 0 ? $nilaiRab : 100000000,
-                'tanggal_mulai'           => $tglMulai,
-                'tanggal_selesai_rencana' => $tglRencana,
+                'jenis'                   => $jenis,
+                'klien'                   => trim($isian['klien']),
+                'lokasi'                  => trim($isian['lokasi']),
+                'nilai_rab'               => trim($isian['nilai_rab']),
+                'tanggal_mulai'           => trim($isian['tanggal_mulai']),
+                'tanggal_selesai_rencana' => trim($isian['tanggal_selesai_rencana']),
             ];
 
-            if ($proyekId > 0) {
-                // Jika sedang edit, cek apakah kode bentrok dengan proyek lain
-                $clash = $this->proyekModel->where('kode', $kode)->where('id !=', $proyekId)->first();
-                if ($clash) {
-                    $proyekData['kode'] = $kode . '-' . $proyekId;
-                }
-                $this->proyekModel->update($proyekId, $proyekData);
+            // Data proyek dan nilainya disimpan bersama: berhasil semua atau batal semua
+            $db->transBegin();
+
+            if ($proyekBaru) {
+                $proyekId = (int)$this->proyekModel->insert($proyekData);
             } else {
-                // Jika tambah baru: periksa apakah kode proyek ini sudah pernah ada di database
-                $existingByKode = $this->proyekModel->where('kode', $kode)->first();
-                if ($existingByKode) {
-                    // Update master proyek yang sudah ada untuk mencegah crash "proyek_kode_key duplicate"
-                    $proyekId = (int)$existingByKode['id'];
-                    $this->proyekModel->update($proyekId, $proyekData);
-                } else {
-                    $this->proyekModel->insert($proyekData);
-                    $proyekId = $this->proyekModel->getInsertID();
-                }
+                $this->proyekModel->update($proyekId, $proyekData);
             }
-
-            // 2. Periode Aktif
-            $periodeId = (int)$this->request->getPost('periode_id');
-            if ($periodeId <= 0) {
-                $activePeriode = $this->getOrCreateActivePeriode();
-                $periodeId     = $activePeriode['id'];
-            }
-
-            // 3. Raw Evaluation Values (Kriteria C1 - C7)
-            $skorMutu       = min(3, max(1, (int)$this->request->getPost('skor_mutu_fisik') ?: 3));
-            $biayaRealisasi = (float)$this->request->getPost('biaya_realisasi');
-            $skorFoto       = (int)$this->request->getPost('skor_foto_progres') ?: 3;
-            $skorBast       = (int)$this->request->getPost('skor_bast') ?: 3;
-            $skorKepuasan   = (int)$this->request->getPost('skor_kepuasan_klien') ?: 3;
-            $skorK3         = (int)$this->request->getPost('skor_k3') ?: 3;
 
             $penilaianData = [
                 'periode_id'             => $periodeId,
                 'proyek_id'              => $proyekId,
-                'skor_mutu_fisik'        => $skorMutu,
-                'biaya_realisasi'        => $biayaRealisasi > 0 ? $biayaRealisasi : $nilaiRab,
-                'skor_foto_progres'      => $skorFoto,
-                'skor_bast'              => $skorBast,
-                'skor_kepuasan_klien'    => $skorKepuasan,
-                'skor_k3'                => $skorK3,
-                'tanggal_selesai_aktual' => $tglAktual,
+                'biaya_realisasi'        => trim($isian['biaya_realisasi']),
+                'tanggal_selesai_aktual' => trim($isian['tanggal_selesai_aktual']),
             ];
+            foreach (array_keys(EvaluasiService::KOLOM_SKOR) as $kolom) {
+                $penilaianData[$kolom] = (int)$isian[$kolom];
+            }
 
             $existing = $this->penilaianModel
                 ->where('periode_id', $periodeId)
@@ -204,39 +185,47 @@ class DashboardController extends BaseController
                 $this->penilaianModel->insert($penilaianData);
             }
 
-            // 4. Hitung Ulang Peringkat SAW Secara Real-Time
             $this->executeSawCalculation($periodeId);
+            $db->transCommit();
 
-            LogAktivitas::catat('proyek_disimpan', 'Proyek ' . ($proyekData['kode'] ?? $kode) . ' "' . $nama . '" ' . ((int)$this->request->getPost('proyek_id') > 0 ? 'diubah' : 'ditambahkan'));
+            LogAktivitas::catat('proyek_disimpan', 'Proyek ' . $kode . ' "' . $nama . '" ' . ($proyekBaru ? 'ditambahkan' : 'diubah'));
 
             return redirect()->to(site_url('dashboard/' . $periodeId))
                 ->with('success', 'Data proyek "' . esc($nama) . '" dan nilai evaluasi berhasil disimpan! Peringkat telah otomatis diperbarui.');
         } catch (\Throwable $e) {
+            $db->transRollback();
             log_message('error', 'Gagal Simpan Proyek: ' . $e->getMessage());
-            return redirect()->back()->withInput()->with('error', 'Gagal menyimpan proyek: ' . $e->getMessage());
+
+            return redirect()->back()->withInput()->with('error', 'Proyek gagal disimpan karena gangguan pada sistem. Silakan coba lagi atau hubungi Administrator.');
         }
     }
 
-    public function hitungUlang(?int $periodeId = null)
+    public function hitungUlang()
     {
-        if ($periodeId === null) {
-            $activePeriode = $this->getOrCreateActivePeriode();
-            $periodeId     = $activePeriode['id'];
+        $periode = $this->periodeDariForm();
+        if (! $periode) {
+            return redirect()->to(site_url('dashboard'))->with('error', 'Sesi evaluasi tidak ditemukan.');
         }
 
-        $this->executeSawCalculation($periodeId);
+        $this->executeSawCalculation((int)$periode['id']);
 
-        return redirect()->to(site_url('dashboard/' . $periodeId))
+        return redirect()->to(site_url('dashboard/' . $periode['id']))
             ->with('success', 'Kalkulasi SAW berhasil diselesaikan! Peringkat kinerja proyek telah diperbarui.');
     }
 
     public function hapusProyek(int $proyekId)
     {
-        try {
-            $activePeriode = $this->getOrCreateActivePeriode();
-            $periodeId     = $activePeriode['id'];
+        $periode = $this->periodeDariForm();
+        $proyek  = $this->proyekModel->find($proyekId);
+        if (! $periode || ! $proyek) {
+            return redirect()->to(site_url('dashboard'))->with('error', 'Proyek atau sesi evaluasi tidak ditemukan.');
+        }
 
-            $proyek = $this->proyekModel->find($proyekId);
+        $periodeId = (int)$periode['id'];
+        $db        = \Config\Database::connect();
+
+        try {
+            $db->transBegin();
 
             $this->penilaianModel->where('periode_id', $periodeId)->where('proyek_id', $proyekId)->delete();
             $this->hasilSawModel->where('periode_id', $periodeId)->where('proyek_id', $proyekId)->delete();
@@ -248,13 +237,17 @@ class DashboardController extends BaseController
             }
 
             $this->executeSawCalculation($periodeId);
-            LogAktivitas::catat('proyek_dihapus', 'Proyek ' . ($proyek['kode'] ?? ('#' . $proyekId)) . ' "' . ($proyek['nama'] ?? '-') . '" dihapus');
+            $db->transCommit();
+
+            LogAktivitas::catat('proyek_dihapus', 'Proyek ' . $proyek['kode'] . ' "' . $proyek['nama'] . '" dihapus');
 
             return redirect()->to(site_url('dashboard/' . $periodeId))
                 ->with('success', 'Proyek berhasil dihapus dari evaluasi dan peringkat telah diperbarui.');
         } catch (\Throwable $e) {
+            $db->transRollback();
             log_message('error', 'Gagal Hapus Proyek: ' . $e->getMessage());
-            return redirect()->back()->with('error', 'Gagal menghapus proyek: ' . $e->getMessage());
+
+            return redirect()->back()->with('error', 'Proyek gagal dihapus karena gangguan pada sistem. Silakan coba lagi atau hubungi Administrator.');
         }
     }
 
@@ -331,7 +324,9 @@ class DashboardController extends BaseController
         try {
             $rincian = $this->evaluasiService->hitung((int)$periode['id']);
         } catch (\Throwable $e) {
-            return redirect()->to(site_url('dashboard'))->with('error', 'Rincian perhitungan tidak dapat ditampilkan: ' . $e->getMessage());
+            log_message('error', 'Gagal menampilkan rincian: ' . $e->getMessage());
+
+            return redirect()->to(site_url('dashboard'))->with('error', 'Rincian perhitungan tidak dapat ditampilkan. Periksa total bobot kriteria di menu Pengaturan.');
         }
 
         $jumlahProyek = count($rincian['results'] ?? []);
@@ -350,6 +345,31 @@ class DashboardController extends BaseController
     protected function executeSawCalculation(int $periodeId): array
     {
         return $this->evaluasiService->hitungDanSimpan($periodeId);
+    }
+
+    /** Sesi evaluasi yang dikirim form; memakai sesi aktif jika tidak disebutkan. */
+    protected function periodeDariForm(): ?array
+    {
+        $periodeId = (int)$this->request->getPost('periode_id');
+
+        return $periodeId > 0 ? $this->periodeModel->find($periodeId) : $this->getOrCreateActivePeriode();
+    }
+
+    /** Isian form yang ditolak, untuk ditampilkan lagi agar pengguna tidak mengetik ulang. */
+    protected function isianLama(): ?array
+    {
+        $lama = session()->getFlashdata('_ci_old_input')['post'] ?? null;
+        if (! is_array($lama) || ! isset($lama['nilai_rab'])) {
+            return null;
+        }
+
+        $kolom = array_merge(
+            ['proyek_id', 'nama', 'kode', 'jenis', 'klien', 'lokasi', 'nilai_rab', 'biaya_realisasi',
+                'tanggal_mulai', 'tanggal_selesai_rencana', 'tanggal_selesai_aktual'],
+            array_keys(EvaluasiService::KOLOM_SKOR)
+        );
+
+        return array_filter(array_intersect_key($lama, array_flip($kolom)), 'is_scalar');
     }
 
     protected function getOrCreateActivePeriode(): array

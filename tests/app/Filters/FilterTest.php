@@ -23,12 +23,56 @@ final class FilterTest extends CIUnitTestCase
         return new IncomingRequest($config, $uri, null, new UserAgent());
     }
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        session()->remove(\App\Services\SesiService::KUNCI_LOGIN);
+    }
+
+    /** AuthFilter dengan status akun yang ditentukan, tanpa membaca database. */
+    private function authFilter(bool $akunAktif): AuthFilter
+    {
+        return new class ($akunAktif) extends AuthFilter {
+            private bool $akunAktif;
+
+            public function __construct(bool $akunAktif)
+            {
+                $this->akunAktif = $akunAktif;
+            }
+
+            protected function akunMasihAktif(int $userId): bool
+            {
+                return $this->akunAktif;
+            }
+        };
+    }
+
+    private function adminFilter(): AdminFilter
+    {
+        return new class () extends AdminFilter {
+            protected function akunMasihAktif(int $userId): bool
+            {
+                return true;
+            }
+        };
+    }
+
+    public function testAkunYangDinonaktifkanLangsungKehilanganAkses(): void
+    {
+        session()->set(['is_logged_in' => true, 'user_id' => 1, 'user_nama' => 'Pengguna', 'user_role' => 'admin']);
+
+        $result = $this->authFilter(false)->before($this->createRequest());
+
+        $this->assertInstanceOf(\CodeIgniter\HTTP\RedirectResponse::class, $result);
+        $this->assertNull(session()->get('is_logged_in'), 'Sesi login harus dihapus.');
+    }
+
     public function testAuthFilterRedirectsWhenNotLoggedIn(): void
     {
         // Ensure session is cleared
         session()->destroy();
 
-        $filter = new AuthFilter();
+        $filter = $this->authFilter(true);
         $request = $this->createRequest();
 
         $result = $filter->before($request);
@@ -47,7 +91,7 @@ final class FilterTest extends CIUnitTestCase
             'user_role'    => 'admin',
         ]);
 
-        $filter = new AuthFilter();
+        $filter = $this->authFilter(true);
         $request = $this->createRequest();
 
         $result = $filter->before($request);
@@ -65,7 +109,7 @@ final class FilterTest extends CIUnitTestCase
             'user_role'    => 'manajemen',
         ]);
 
-        $filter = new AdminFilter();
+        $filter = $this->adminFilter();
         $request = $this->createRequest();
 
         $result = $filter->before($request);
@@ -84,7 +128,7 @@ final class FilterTest extends CIUnitTestCase
             'user_role'    => 'admin',
         ]);
 
-        $filter = new AdminFilter();
+        $filter = $this->adminFilter();
         $request = $this->createRequest();
 
         $result = $filter->before($request);

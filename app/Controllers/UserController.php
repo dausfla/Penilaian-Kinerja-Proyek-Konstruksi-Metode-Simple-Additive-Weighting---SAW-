@@ -51,7 +51,7 @@ class UserController extends BaseController
 
         // PIN wajib diisi dan unik: login PIN mencocokkan PIN ke seluruh akun aktif
         $pin = trim((string)$this->request->getPost('pin'));
-        if ($this->pinSudahDipakai($pin)) {
+        if ($this->userModel->pinSudahDipakai($pin)) {
             return redirect()->back()->withInput()->with('error', 'PIN tersebut sudah dipakai akun lain. Gunakan PIN yang berbeda.');
         }
 
@@ -121,7 +121,7 @@ class UserController extends BaseController
 
         $newPin = trim((string)$this->request->getPost('pin'));
         if (! empty($newPin)) {
-            if ($this->pinSudahDipakai($newPin, $id)) {
+            if ($this->userModel->pinSudahDipakai($newPin, $id)) {
                 return redirect()->back()->withInput()->with('error', 'PIN tersebut sudah dipakai akun lain. Gunakan PIN yang berbeda.');
             }
             $updateData['pin_hash'] = password_hash($newPin, PASSWORD_BCRYPT);
@@ -152,23 +152,6 @@ class UserController extends BaseController
 
         $statusMsg = $newStatus ? 'diaktifkan' : 'dinonaktifkan';
         LogAktivitas::catat('pengguna_status', 'Akun "' . $user['username'] . '" ' . $statusMsg);
-        return redirect()->to(site_url('users'))->with('success', "Akun pengguna {$user['nama']} berhasil {$statusMsg}.");
-    }
-
-    /**
-     * Apakah PIN sudah dipakai akun lain (dibandingkan dengan hash PIN setiap akun).
-     */
-    private function pinSudahDipakai(string $pin, ?int $kecualiId = null): bool
-    {
-        foreach ($this->userModel->findAll() as $u) {
-            if ($kecualiId !== null && (int)$u['id'] === $kecualiId) {
-                continue;
-            }
-            if (! empty($u['pin_hash']) && password_verify($pin, $u['pin_hash'])) {
-                return true;
-            }
-        }
-
-        return false;
+        return redirect()->to(site_url('users'))->with('success', 'Akun pengguna ' . esc($user['nama']) . ' berhasil ' . $statusMsg . '.');
     }
 }

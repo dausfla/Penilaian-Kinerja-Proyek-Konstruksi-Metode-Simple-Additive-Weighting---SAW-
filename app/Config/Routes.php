@@ -29,8 +29,8 @@ $routes->group('', ['filter' => 'auth'], static function ($routes) {
     $routes->get('dashboard', 'DashboardController::index');
     $routes->get('dashboard/(:num)', 'DashboardController::index/$1');
     $routes->post('dashboard/simpan', 'DashboardController::simpanProyekDanNilai');
-    $routes->get('dashboard/hitung', 'DashboardController::hitungUlang');
-    $routes->get('dashboard/hapus/(:num)', 'DashboardController::hapusProyek/$1');
+    $routes->post('dashboard/hitung', 'DashboardController::hitungUlang');
+    $routes->post('dashboard/hapus/(:num)', 'DashboardController::hapusProyek/$1');
     $routes->get('dashboard/pdf', 'DashboardController::pdf');
     $routes->get('dashboard/pdf/(:num)', 'DashboardController::pdf/$1');
     $routes->get('dashboard/rincian', 'DashboardController::rincian');
@@ -67,5 +67,5 @@ $routes->group('', ['filter' => 'admin'], static function ($routes) {
     $routes->post('users/store', 'UserController::store');
     $routes->get('users/edit/(:num)', 'UserController::edit/$1');
     $routes->post('users/update/(:num)', 'UserController::update/$1');
-    $routes->get('users/toggle/(:num)', 'UserController::toggle/$1');
+    $routes->post('users/toggle/(:num)', 'UserController::toggle/$1');
 });

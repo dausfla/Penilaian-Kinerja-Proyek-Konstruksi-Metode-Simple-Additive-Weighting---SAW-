@@ -10,24 +10,32 @@ use CodeIgniter\Test\CIUnitTestCase;
  */
 final class AuthPinTest extends CIUnitTestCase
 {
-    public function testDefaultPinHashVerification(): void
+    private function daftarAkun(): array
     {
-        $defaultPin = '080905';
-        $db = \Config\Database::connect('default');
-        $admin = $db->table('users')->where('username', 'admin')->get()->getRowArray();
-
-        $this->assertNotNull($admin, 'Akun admin harus ditemukan di database.');
-        $this->assertNotEmpty($admin['pin_hash'], 'PIN hash tidak boleh kosong.');
-        $this->assertTrue(password_verify($defaultPin, $admin['pin_hash']), 'PIN default 080905 harus valid saat diverifikasi.');
+        return [
+            ['id' => 1, 'nama' => 'Akun Satu', 'pin_hash' => password_hash('111222', PASSWORD_BCRYPT, ['cost' => 4])],
+            ['id' => 2, 'nama' => 'Akun Dua', 'pin_hash' => password_hash('333444', PASSWORD_BCRYPT, ['cost' => 4])],
+            ['id' => 3, 'nama' => 'Tanpa PIN', 'pin_hash' => null],
+        ];
     }
 
-    public function testWrongPinIsRejected(): void
+    public function testPinMenemukanPemilikYangBenar(): void
     {
-        $wrongPin = '999999';
-        $db = \Config\Database::connect('default');
-        $admin = $db->table('users')->where('username', 'admin')->get()->getRowArray();
+        $this->assertSame(2, UserModel::cariPemilikPin($this->daftarAkun(), '333444')['id']);
+    }
 
-        $this->assertFalse(password_verify($wrongPin, $admin['pin_hash']), 'PIN yang salah harus ditolak.');
+    public function testPinSalahAtauKosongDitolak(): void
+    {
+        $this->assertNull(UserModel::cariPemilikPin($this->daftarAkun(), '999999'));
+        $this->assertNull(UserModel::cariPemilikPin($this->daftarAkun(), ''));
+    }
+
+    public function testPinMilikAkunLainTerdeteksiTetapiMilikSendiriBoleh(): void
+    {
+        // Akun 1 ingin memakai PIN akun 2: bentrok
+        $this->assertNotNull(UserModel::cariPemilikPin($this->daftarAkun(), '333444', 1));
+        // Akun 2 memakai lagi PIN miliknya sendiri: tidak bentrok
+        $this->assertNull(UserModel::cariPemilikPin($this->daftarAkun(), '333444', 2));
     }
 
     public function testOtpGenerationAndExpiryDuration(): void

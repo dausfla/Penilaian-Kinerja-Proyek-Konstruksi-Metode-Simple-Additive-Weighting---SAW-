@@ -28,10 +28,14 @@
       </button>
 
       <!-- Tombol Hitung Ulang -->
-      <a href="<?= site_url('dashboard/hitung') ?>" class="btn btn-outline-light btn-sm fw-semibold d-flex align-items-center gap-1 py-2">
-        <i class="bi bi-arrow-repeat"></i>
-        <span>Hitung Ulang</span>
-      </a>
+      <form action="<?= site_url('dashboard/hitung') ?>" method="post" class="d-flex">
+        <?= csrf_field() ?>
+        <input type="hidden" name="periode_id" value="<?= (int)$activePeriode['id'] ?>">
+        <button type="submit" class="btn btn-outline-light btn-sm fw-semibold d-flex align-items-center gap-1 py-2 w-100 justify-content-center">
+          <i class="bi bi-arrow-repeat"></i>
+          <span>Hitung Ulang</span>
+        </button>
+      </form>
 
       <!-- Tombol Rincian Perhitungan -->
       <?php if (!empty($hasilList)): ?>
@@ -264,12 +268,12 @@
                         'skor_kepuasan_klien'    => (int)($h['raw']['skor_kepuasan_klien'] ?? $h['c6'] ?? 3),
                         'skor_k3'                => (int)($h['raw']['skor_k3'] ?? $h['c7'] ?? 3),
                         'tanggal_selesai_aktual' => $h['tanggal_selesai_aktual'] ?? ($h['raw']['tanggal_selesai_aktual'] ?? ''),
-                      ], JSON_HEX_APOS | JSON_HEX_QUOT) ?>)'>
+                      ], JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG | JSON_HEX_AMP) ?>)'>
                       <i class="bi bi-pencil-square me-1"></i> Edit
                     </button>
-                    <a href="<?= site_url('dashboard/hapus/' . $h['proyek_id']) ?>" class="btn btn-outline-danger" title="Hapus dari Evaluasi" onclick="return confirm('Apakah Anda yakin ingin menghapus proyek <?= esc($h['proyek_nama']) ?> dari evaluasi?')">
+                    <button type="submit" form="formHapusProyek" formaction="<?= site_url('dashboard/hapus/' . $h['proyek_id']) ?>" class="btn btn-outline-danger btn-hapus-proyek" title="Hapus dari Evaluasi" data-nama="<?= esc($h['proyek_nama'], 'attr') ?>">
                       <i class="bi bi-trash"></i><span class="d-lg-none ms-1">Hapus</span>
-                    </a>
+                    </button>
                   </div>
                 </td>
               </tr>
@@ -348,11 +352,11 @@
           <div class="row g-3 mt-1">
             <div class="col-md-8">
               <label class="form-label small fw-bold">Nama Proyek <span class="text-danger">*</span></label>
-              <input type="text" name="nama" class="form-control" placeholder="Contoh: Pembangunan Villa Modern 2 Lantai" required>
+              <input type="text" maxlength="150" name="nama" class="form-control" placeholder="Contoh: Pembangunan Villa Modern 2 Lantai" required>
             </div>
             <div class="col-md-4">
               <label class="form-label small fw-bold">Kode Proyek</label>
-              <input type="text" name="kode" class="form-control font-monospace" placeholder="Contoh: PRJ-001 (Opsional)">
+              <input type="text" maxlength="50" name="kode" class="form-control font-monospace" placeholder="Contoh: PRJ-001 (Opsional)">
             </div>
             <div class="col-md-4">
               <label class="form-label small fw-bold">Jenis Proyek <span class="text-danger">*</span></label>
@@ -364,11 +368,11 @@
             </div>
             <div class="col-md-4">
               <label class="form-label small fw-bold">Klien / Pemilik <span class="text-danger">*</span></label>
-              <input type="text" name="klien" class="form-control" placeholder="Contoh: Bpk. Arya Pratama" required>
+              <input type="text" maxlength="150" name="klien" class="form-control" placeholder="Contoh: Bpk. Arya Pratama" required>
             </div>
             <div class="col-md-4">
               <label class="form-label small fw-bold">Lokasi Proyek <span class="text-danger">*</span></label>
-              <input type="text" name="lokasi" class="form-control" placeholder="Contoh: Pasirmulya, Bogor Barat" required>
+              <input type="text" maxlength="255" name="lokasi" class="form-control" placeholder="Contoh: Pasirmulya, Bogor Barat" required>
             </div>
             <div class="col-md-6">
               <label class="form-label small fw-bold">Nilai RAB Disepakati (Rp) <span class="text-danger">*</span></label>
@@ -414,7 +418,7 @@
               <label class="form-label small fw-bold">C2: Biaya Pengeluaran Realisasi (Rp) <span class="text-danger">*</span></label>
               <div class="input-group">
                 <span class="input-group-text">Rp</span>
-                <input type="number" step="0.01" min="0" name="biaya_realisasi" class="form-control mono-num" placeholder="720000000" required>
+                <input type="number" step="0.01" min="1" name="biaya_realisasi" class="form-control mono-num" placeholder="720000000" required>
               </div>
               <div class="form-text small" style="font-size:0.75rem;">Total biaya pengeluaran aktual (ketik angka tanpa titik, cth: 720000000).</div>
             </div>
@@ -511,11 +515,11 @@
           <div class="row g-3 mt-1">
             <div class="col-md-8">
               <label class="form-label small fw-bold">Nama Proyek <span class="text-danger">*</span></label>
-              <input type="text" name="nama" id="editNama" class="form-control" required>
+              <input type="text" maxlength="150" name="nama" id="editNama" class="form-control" required>
             </div>
             <div class="col-md-4">
               <label class="form-label small fw-bold">Kode Proyek</label>
-              <input type="text" name="kode" id="editKode" class="form-control font-monospace" required>
+              <input type="text" maxlength="50" name="kode" id="editKode" class="form-control font-monospace" required>
             </div>
             <div class="col-md-4">
               <label class="form-label small fw-bold">Jenis Proyek <span class="text-danger">*</span></label>
@@ -527,11 +531,11 @@
             </div>
             <div class="col-md-4">
               <label class="form-label small fw-bold">Klien / Pemilik <span class="text-danger">*</span></label>
-              <input type="text" name="klien" id="editKlien" class="form-control" required>
+              <input type="text" maxlength="150" name="klien" id="editKlien" class="form-control" required>
             </div>
             <div class="col-md-4">
               <label class="form-label small fw-bold">Lokasi Proyek <span class="text-danger">*</span></label>
-              <input type="text" name="lokasi" id="editLokasi" class="form-control" required>
+              <input type="text" maxlength="255" name="lokasi" id="editLokasi" class="form-control" required>
             </div>
             <div class="col-md-6">
               <label class="form-label small fw-bold">Nilai RAB Disepakati (Rp) <span class="text-danger">*</span></label>
@@ -575,7 +579,7 @@
               <label class="form-label small fw-bold">C2: Biaya Pengeluaran Realisasi (Rp) <span class="text-danger">*</span></label>
               <div class="input-group">
                 <span class="input-group-text">Rp</span>
-                <input type="number" step="0.01" min="0" name="biaya_realisasi" id="editBiayaRealisasi" class="form-control mono-num" required>
+                <input type="number" step="0.01" min="1" name="biaya_realisasi" id="editBiayaRealisasi" class="form-control mono-num" required>
               </div>
             </div>
 
@@ -641,7 +645,38 @@
   </div>
 </div>
 
+<!-- Satu form untuk semua tombol Hapus (POST + token CSRF) -->
+<form id="formHapusProyek" method="post" class="d-none">
+  <?= csrf_field() ?>
+  <input type="hidden" name="periode_id" value="<?= (int)$activePeriode['id'] ?>">
+</form>
+
 <script>
+document.querySelectorAll('.btn-hapus-proyek').forEach(function (tombol) {
+  tombol.addEventListener('click', function (e) {
+    if (!confirm('Apakah Anda yakin ingin menghapus proyek ' + tombol.dataset.nama + ' dari evaluasi?')) e.preventDefault();
+  });
+});
+
+// Isian yang ditolak ditampilkan kembali agar tidak perlu diketik ulang
+const isianLama = <?= json_encode($isianLama ?? null, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG | JSON_HEX_AMP) ?>;
+if (isianLama) {
+  window.addEventListener('DOMContentLoaded', function () {
+    const sedangEdit = parseInt(isianLama.proyek_id) > 0;
+    const el = document.getElementById(sedangEdit ? 'modalEditProyek' : 'modalTambahProyek');
+    // Pindahkan pesan galat ke dalam form agar tidak tertutup jendela form
+    document.querySelectorAll('.app-content > .alert-danger').forEach(function (pesan) {
+      el.querySelector('.modal-body').prepend(pesan);
+    });
+    if (sedangEdit) { bukaModalEdit(isianLama); return; }
+    Object.entries(isianLama).forEach(function ([nama, nilai]) {
+      const isian = el.querySelector('[name="' + nama + '"]');
+      if (isian) isian.value = nilai;
+    });
+    new bootstrap.Modal(el).show();
+  });
+}
+
 function bukaModalEdit(data) {
   document.getElementById('editProyekId').value = data.proyek_id || '';
   document.getElementById('editNama').value = data.nama || '';

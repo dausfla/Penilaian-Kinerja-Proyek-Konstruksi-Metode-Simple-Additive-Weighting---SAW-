@@ -41,6 +41,27 @@ class UserModel extends Model
         return $baris;
     }
 
+    /** Apakah PIN sudah dipakai akun lain. PIN harus unik karena login PIN tidak meminta username. */
+    public function pinSudahDipakai(string $pin, ?int $kecualiId = null): bool
+    {
+        return self::cariPemilikPin($this->findAll(), $pin, $kecualiId) !== null;
+    }
+
+    /** Cari akun yang hash PIN-nya cocok, atau null. */
+    public static function cariPemilikPin(array $users, string $pin, ?int $kecualiId = null): ?array
+    {
+        foreach ($users as $user) {
+            if ($kecualiId !== null && (int)$user['id'] === $kecualiId) {
+                continue;
+            }
+            if (! empty($user['pin_hash']) && password_verify($pin, $user['pin_hash'])) {
+                return $user;
+            }
+        }
+
+        return null;
+    }
+
     public static function keBoolean($nilai): bool
     {
         if (is_bool($nilai)) {

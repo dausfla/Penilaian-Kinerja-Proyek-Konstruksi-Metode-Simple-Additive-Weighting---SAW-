@@ -45,9 +45,23 @@ class KriteriaController extends BaseController
             return redirect()->back()->with('error', 'Data kriteria tidak valid.');
         }
 
+        // Ketujuh kriteria harus dikirim lengkap, karena total bobot dihitung dari semuanya
+        $idTersimpan = array_map('intval', $this->kriteriaModel->findColumn('id') ?? []);
+        $idDikirim   = array_map('intval', array_keys($items));
+        sort($idTersimpan);
+        sort($idDikirim);
+        if ($idTersimpan !== $idDikirim) {
+            return redirect()->back()->with('error', 'Data kriteria tidak lengkap. Muat ulang halaman lalu coba lagi.');
+        }
+
         // Calculate total weight
         $totalBobot = 0.0;
         foreach ($items as $item) {
+            $nama    = is_scalar($item['nama'] ?? null) ? trim((string)$item['nama']) : '';
+            $atribut = $item['atribut'] ?? null;
+            if ($nama === '' || mb_strlen($nama) > 100 || ! in_array($atribut, ['benefit', 'cost'], true) || ! is_numeric($item['bobot'] ?? null)) {
+                return redirect()->back()->withInput()->with('error', 'Nama, atribut (benefit/cost), dan bobot setiap kriteria wajib diisi dengan benar.');
+            }
             $bobot = (float)($item['bobot'] ?? 0);
             if ($bobot <= 0) {
                 return redirect()->back()->withInput()->with('error', 'Bobot setiap kriteria harus lebih besar dari 0.');
@@ -63,7 +77,9 @@ class KriteriaController extends BaseController
             );
         }
 
-        // Save criteria updates
+        // Simpan bersama: berhasil semua atau batal semua
+        $db = \Config\Database::connect();
+        $db->transStart();
         foreach ($items as $id => $data) {
             $this->kriteriaModel->update((int)$id, [
                 'nama'    => trim((string)$data['nama']),
@@ -71,13 +87,14 @@ class KriteriaController extends BaseController
                 'bobot'   => (float)$data['bobot'],
             ]);
         }
+        $db->transComplete();
 
         // Peringkat langsung mengikuti bobot terbaru
         (new EvaluasiService())->hitungUlangSemua();
 
         $ringkas = [];
         foreach ($this->kriteriaModel->orderBy('kode', 'ASC')->findAll() as $k) {
-            $ringkas[] = $k['kode'] . '=' . rtrim(rtrim(number_format((float)$k['bobot'], 4, '.', ''), '0'), '.');
+            $ringkas[] = $k['kode'] . '=' . rtrim(rtrim(number_format((float)$k['bobot'], 4, '.', ''), '0'), '.') . ' (' . $k['atribut'] . ')';
         }
         LogAktivitas::catat('bobot_diubah', 'Bobot baru: ' . implode(', ', $ringkas));
 

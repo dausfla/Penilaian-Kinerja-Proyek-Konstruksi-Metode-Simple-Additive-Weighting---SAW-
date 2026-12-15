@@ -59,9 +59,12 @@
                   <i class="bi bi-pencil-square"></i>
                 </a>
                 <?php if ($u['id'] != session()->get('user_id')): ?>
-                  <a href="<?= site_url('users/toggle/' . $u['id']) ?>" class="btn <?= $u['aktif'] ? 'btn-outline-warning' : 'btn-outline-success' ?>" title="<?= $u['aktif'] ? 'Nonaktifkan' : 'Aktifkan' ?>">
+                  <form action="<?= site_url('users/toggle/' . $u['id']) ?>" method="post" class="btn-group btn-group-sm">
+                    <?= csrf_field() ?>
+                    <button type="submit" class="btn <?= $u['aktif'] ? 'btn-outline-warning' : 'btn-outline-success' ?>" title="<?= $u['aktif'] ? 'Nonaktifkan' : 'Aktifkan' ?>">
                     <i class="bi <?= $u['aktif'] ? 'bi-person-slash' : 'bi-person-check' ?>"></i>
-                  </a>
+                    </button>
+                  </form>
                 <?php endif; ?>
               </div>
             </td>

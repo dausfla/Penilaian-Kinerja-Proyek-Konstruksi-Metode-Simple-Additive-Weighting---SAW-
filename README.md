@@ -120,14 +120,14 @@ Buka peramban pada: **[http://localhost:8080/](http://localhost:8080/)**
 
 ## 🔑 Akses Masuk & Otentikasi Keamanan (Passkey PIN & OTP)
 
-Sistem menggunakan otentikasi ganda modern setara sistem perbankan/ATM dengan dukungan pemulihan kode OTP:
+Pengguna dapat masuk dengan PIN 6 digit atau username dan password, dengan pemulihan PIN melalui kode OTP email:
 
 1. **Akses PIN Utama (6-Digit PIN)**:
    - **Halaman Login**: `/login`
    - Dilengkapi 6-box input dinamis, auto-focus, paste support, dan proteksi anti-cache riwayat browser.
 
 2. **Akses Cadangan (Username & Password)**:
-   - Akun administrator awal dibuat oleh `SpkSeeder`. **Segera ganti PIN dan password bawaan** setelah instalasi pertama; kredensial tidak dicantumkan di dokumentasi publik.
+   - Akun administrator awal dibuat oleh `SpkSeeder`. Password awal dibuat acak dan hanya ditampilkan sekali di terminal. **Segera ganti password tersebut dan buat PIN** di menu Pengguna setelah instalasi pertama.
 
 3. **Pemulihan PIN (Lupa PIN & Gmail OTP)**:
    - **Alur**: Input Email Terdaftar $\rightarrow$ Kirim 6-Digit OTP via Gmail $\rightarrow$ Validasi OTP (masa berlaku 5 menit) $\rightarrow$ Tentukan 6-Digit PIN Baru.

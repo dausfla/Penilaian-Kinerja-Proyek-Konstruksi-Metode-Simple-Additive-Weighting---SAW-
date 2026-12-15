@@ -13,16 +13,19 @@ class SpkSeeder extends Seeder
         // 1. Users
         $userCheck = $db->table('users')->countAllResults();
         if ($userCheck === 0) {
+            // Password awal dibuat acak dan hanya ditampilkan sekali di terminal
+            $passwordAwal = bin2hex(random_bytes(6));
             $users = [
                 [
                     'nama'          => 'Muhamad Firdaus',
                     'username'      => 'admin',
-                    'password_hash' => password_hash('admin123', PASSWORD_BCRYPT),
+                    'password_hash' => password_hash($passwordAwal, PASSWORD_BCRYPT),
                     'role'          => 'admin',
                     'aktif'         => true,
                 ],
             ];
             $db->table('users')->insertBatch($users);
+            \CodeIgniter\CLI\CLI::write('Akun awal: admin / ' . $passwordAwal . ' (segera ganti, lalu buat PIN di menu Pengguna)', 'yellow');
         }
 
         // 2. Kriteria (7 kriteria, total bobot 1,00) — diisi per kode agar aman

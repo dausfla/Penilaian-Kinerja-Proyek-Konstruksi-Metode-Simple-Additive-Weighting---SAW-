@@ -22,6 +22,17 @@ class EvaluasiService
     /** Jumlah proyek minimal agar peringkat dapat dibandingkan. */
     public const MIN_PROYEK_PEMBANDING = 2;
 
+    public const JENIS_PROYEK = ['rumah', 'villa', 'gedung', 'kantor', 'kost', 'apartemen', 'interior', 'landscape', 'renovasi'];
+
+    /** Kolom skor kualitatif (skala 1-3) beserta labelnya. */
+    public const KOLOM_SKOR = [
+        'skor_mutu_fisik'     => 'C1 Mutu & Kualitas Hasil Fisik',
+        'skor_foto_progres'   => 'C3 Dokumentasi Foto Progres',
+        'skor_bast'           => 'C4 Ketepatan & Kualitas BAST',
+        'skor_kepuasan_klien' => 'C6 Tingkat Kepuasan Klien',
+        'skor_k3'             => 'C7 Penerapan K3',
+    ];
+
     protected PenilaianModel $penilaianModel;
     protected HasilSawModel $hasilSawModel;
     protected KriteriaModel $kriteriaModel;
@@ -123,6 +134,54 @@ class EvaluasiService
         }
 
         return null;
+    }
+
+    /**
+     * Validasi seluruh isian form proyek. Data yang kosong atau di luar ketentuan
+     * ditolak, tidak diganti nilai bawaan, agar skor selalu berasal dari data asli.
+     *
+     * @return string[] Daftar pesan galat; kosong jika semua isian valid.
+     */
+    public static function validasiIsian(array $isian): array
+    {
+        $galat = [];
+        $teks  = static fn (string $kunci): string => is_scalar($isian[$kunci] ?? null) ? trim((string)$isian[$kunci]) : '';
+
+        foreach (['nama' => ['Nama proyek', 150], 'klien' => ['Klien / pemilik', 150], 'lokasi' => ['Lokasi proyek', 255]] as $kunci => [$label, $maks]) {
+            if ($teks($kunci) === '') {
+                $galat[] = $label . ' wajib diisi.';
+            } elseif (mb_strlen($teks($kunci)) > $maks) {
+                $galat[] = $label . ' maksimal ' . $maks . ' karakter.';
+            }
+        }
+
+        // Kode boleh kosong (dibuat otomatis)
+        if (mb_strlen($teks('kode')) > 50) {
+            $galat[] = 'Kode proyek maksimal 50 karakter.';
+        }
+        if (! in_array($teks('jenis'), self::JENIS_PROYEK, true)) {
+            $galat[] = 'Jenis proyek tidak valid.';
+        }
+
+        // Maksimal 13 angka di depan koma, sesuai kolom numeric(15,2)
+        foreach (['nilai_rab' => 'Nilai RAB', 'biaya_realisasi' => 'C2 Biaya realisasi'] as $kunci => $label) {
+            if (! preg_match('/^\d{1,13}(\.\d{1,2})?$/D', $teks($kunci)) || (float)$teks($kunci) <= 0) {
+                $galat[] = $label . ' wajib berupa angka lebih besar dari 0.';
+            }
+        }
+
+        foreach (self::KOLOM_SKOR as $kunci => $label) {
+            if (! in_array($teks($kunci), ['1', '2', '3'], true)) {
+                $galat[] = 'Skor ' . $label . ' wajib bernilai 1, 2, atau 3.';
+            }
+        }
+
+        $galatTanggal = self::validasiTanggal($teks('tanggal_mulai'), $teks('tanggal_selesai_rencana'), $teks('tanggal_selesai_aktual'));
+        if ($galatTanggal !== null) {
+            $galat[] = $galatTanggal;
+        }
+
+        return $galat;
     }
 
     /**

@@ -81,14 +81,7 @@ class AuthController extends BaseController
 
         // Cari pengguna aktif yang PIN-nya cocok
         $users = $this->userModel->where('aktif', true)->findAll();
-        $authenticatedUser = null;
-
-        foreach ($users as $user) {
-            if (! empty($user['pin_hash']) && password_verify($pin, $user['pin_hash'])) {
-                $authenticatedUser = $user;
-                break;
-            }
-        }
+        $authenticatedUser = UserModel::cariPemilikPin($users, $pin);
 
         if (! $authenticatedUser) {
             return redirect()->back()->with('error', $this->catatGagal(
@@ -346,6 +339,11 @@ class AuthController extends BaseController
 
         if ($pin !== $pinConfirm) {
             return redirect()->back()->with('error', 'Konfirmasi PIN tidak cocok dengan PIN baru.');
+        }
+
+        // PIN harus unik. Pesan sengaja tidak menyebut bahwa PIN itu milik akun lain.
+        if ($this->userModel->pinSudahDipakai($pin, (int)$userId)) {
+            return redirect()->back()->with('error', 'PIN tersebut tidak dapat digunakan. Silakan pilih kombinasi lain.');
         }
 
         // Update PIN hash dan bersihkan data OTP

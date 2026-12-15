@@ -2,6 +2,7 @@
 
 namespace App\Filters;
 
+use App\Models\UserModel;
 use App\Services\LogAktivitas;
 use App\Services\SesiService;
 use CodeIgniter\Filters\FilterInterface;
@@ -9,7 +10,8 @@ use CodeIgniter\HTTP\RequestInterface;
 use CodeIgniter\HTTP\ResponseInterface;
 
 /**
- * Wajib login + batas waktu sesi (tidak aktif 30 menit, maksimal 8 jam).
+ * Wajib login + batas waktu sesi (tidak aktif 30 menit, maksimal 8 jam)
+ * + akun masih aktif (akun yang dinonaktifkan langsung kehilangan akses).
  */
 class AuthFilter implements FilterInterface
 {
@@ -45,7 +47,21 @@ class AuthFilter implements FilterInterface
             return $this->tolak($request, SesiService::pesanBerakhir($alasan));
         }
 
+        if (! $this->akunMasihAktif((int)$session->get('user_id'))) {
+            LogAktivitas::catat('sesi_berakhir', 'Akun dinonaktifkan saat sesi masih berjalan');
+            SesiService::akhiri();
+
+            return $this->tolak($request, 'Akun Anda dinonaktifkan. Silakan hubungi Administrator.');
+        }
+
         $session->set('aktivitas_terakhir', $sekarang);
+    }
+
+    protected function akunMasihAktif(int $userId): bool
+    {
+        $user = (new UserModel())->find($userId);
+
+        return $user !== null && $user['aktif'];
     }
 
     public function after(RequestInterface $request, ResponseInterface $response, $arguments = null)

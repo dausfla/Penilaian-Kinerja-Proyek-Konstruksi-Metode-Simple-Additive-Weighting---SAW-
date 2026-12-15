@@ -249,6 +249,14 @@
   const submitBtn = document.getElementById('btnSubmitPin');
   let isVisible = false;
 
+  // Form hanya boleh terkirim sekali, walau kirim otomatis bersamaan dengan Enter atau klik tombol
+  let sudahTerkirim = false;
+  document.getElementById('pinForm').addEventListener('submit', function (e) {
+    if (sudahTerkirim) { e.preventDefault(); return; }
+    sudahTerkirim = true;
+  });
+  window.addEventListener('pageshow', function () { sudahTerkirim = false; });
+
   function focusPinInput() {
     pinInput.focus();
   }
@@ -291,7 +299,7 @@
       submitBtn.classList.remove('btn-navy');
       submitBtn.classList.add('btn-warning', 'text-dark');
       setTimeout(() => {
-        document.getElementById('pinForm').submit();
+        document.getElementById('pinForm').requestSubmit();
       }, 200);
     } else {
       submitBtn.setAttribute('disabled', 'disabled');

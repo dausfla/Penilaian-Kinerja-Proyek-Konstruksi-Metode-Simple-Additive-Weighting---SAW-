@@ -16,6 +16,7 @@
     <h2 class="h5 fw-bold mb-1">Jejak Aktivitas Sistem</h2>
     <p class="text-muted small mb-0">Catatan login, perubahan data proyek, bobot kriteria, dan pengguna. Diurutkan dari yang terbaru.</p>
   </div>
+  <div class="d-flex flex-wrap gap-2">
   <form method="get" action="<?= site_url('log-aktivitas') ?>" class="d-flex gap-2">
     <select name="aksi" class="form-select form-select-sm" style="min-width: 220px;" onchange="this.form.submit()">
       <option value="">Semua aktivitas</option>
@@ -24,6 +25,10 @@
       <?php endforeach; ?>
     </select>
   </form>
+  <button type="button" class="btn btn-outline-danger btn-sm d-flex align-items-center gap-1" data-bs-toggle="modal" data-bs-target="#modalBersihkanLog" <?= $jumlahBisaDihapus === 0 ? 'disabled' : '' ?>>
+    <i class="bi bi-trash"></i> Bersihkan Semua
+  </button>
+  </div>
 </div>
 
 <div class="card card-modern">
@@ -59,5 +64,25 @@
       <?= $pager->links('default', 'default_full') ?>
     </div>
   <?php endif; ?>
+</div>
+
+<div class="modal fade" id="modalBersihkanLog" tabindex="-1" aria-labelledby="judulBersihkanLog" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <form method="post" action="<?= site_url('log-aktivitas/bersihkan') ?>" class="modal-content border-0 shadow">
+      <?= csrf_field() ?>
+      <div class="modal-header">
+        <h5 class="modal-title fw-bold" id="judulBersihkanLog">Bersihkan semua log?</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+      </div>
+      <div class="modal-body">
+        <p class="mb-2"><strong><?= number_format($jumlahBisaDihapus, 0, ',', '.') ?> catatan</strong> akan dihapus permanen dan tidak dapat dikembalikan.</p>
+        <p class="text-muted small mb-0">Nama Anda dan waktu pembersihan tetap tercatat di log.</p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Batal</button>
+        <button type="submit" class="btn btn-danger">Bersihkan Semua</button>
+      </div>
+    </form>
+  </div>
 </div>
 <?= $this->endSection() ?>

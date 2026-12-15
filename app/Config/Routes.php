@@ -60,6 +60,7 @@ $routes->group('', ['filter' => 'admin'], static function ($routes) {
 
     // Jejak audit
     $routes->get('log-aktivitas', 'LogAktivitasController::index');
+    $routes->post('log-aktivitas/bersihkan', 'LogAktivitasController::bersihkan');
 
     // Manajemen Pengguna
     $routes->get('users', 'UserController::index');

@@ -28,6 +28,7 @@ class LogAktivitas
         'pengguna_ditambah' => 'Pengguna ditambah',
         'pengguna_diubah'   => 'Data pengguna diubah',
         'pengguna_status'   => 'Status pengguna diubah',
+        'log_dibersihkan'   => 'Log dibersihkan',
     ];
 
     public static function catat(string $aksi, string $keterangan = '', ?int $userId = null, ?string $namaPengguna = null): void

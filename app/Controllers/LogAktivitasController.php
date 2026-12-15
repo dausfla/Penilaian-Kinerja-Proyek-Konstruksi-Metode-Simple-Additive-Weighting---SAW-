@@ -27,6 +27,26 @@ class LogAktivitasController extends BaseController
             'pager'      => $model->pager,
             'aksiDipilih'=> $aksi,
             'daftarAksi' => LogAktivitas::AKSI,
+            'jumlahBisaDihapus' => (new LogAktivitasModel())->where('aksi !=', 'log_dibersihkan')->countAllResults(),
         ]);
+    }
+
+    /**
+     * Kosongkan log. Catatan "Log dibersihkan" selalu disimpan, sehingga tetap
+     * terlihat siapa yang menghapus, kapan, dan berapa banyak.
+     */
+    public function bersihkan()
+    {
+        $db = \Config\Database::connect();
+        $db->table('log_aktivitas')->where('aksi !=', 'log_dibersihkan')->delete();
+        $jumlah = $db->affectedRows();
+
+        if ($jumlah < 1) {
+            return redirect()->to(site_url('log-aktivitas'))->with('error', 'Tidak ada catatan yang perlu dibersihkan.');
+        }
+
+        LogAktivitas::catat('log_dibersihkan', $jumlah . ' catatan aktivitas dihapus');
+
+        return redirect()->to(site_url('log-aktivitas'))->with('success', $jumlah . ' catatan aktivitas berhasil dibersihkan.');
     }
 }

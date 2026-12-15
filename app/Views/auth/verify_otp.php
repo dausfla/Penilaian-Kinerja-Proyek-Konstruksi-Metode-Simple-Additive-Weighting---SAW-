@@ -191,6 +191,14 @@
   const hiddenOtp = document.getElementById('hiddenOtp');
   const submitBtn = document.getElementById('btnSubmitOtp');
 
+  // Form hanya boleh terkirim sekali, walau kirim otomatis bersamaan dengan Enter atau klik tombol
+  let sudahTerkirim = false;
+  document.getElementById('formOtp').addEventListener('submit', function (e) {
+    if (sudahTerkirim) { e.preventDefault(); return; }
+    sudahTerkirim = true;
+  });
+  window.addEventListener('pageshow', function () { sudahTerkirim = false; });
+
   function checkComplete() {
     let code = '';
     inputs.forEach(input => code += input.value);
@@ -202,7 +210,7 @@
       submitBtn.classList.add('btn-warning', 'text-dark');
       // Auto submit saat 6 digit lengkap
       setTimeout(() => {
-        document.getElementById('formOtp').submit();
+        document.getElementById('formOtp').requestSubmit();
       }, 200);
     } else {
       submitBtn.setAttribute('disabled', 'disabled');
